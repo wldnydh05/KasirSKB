@@ -123,37 +123,42 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
     const nominal =
       metodePembayaran === 'Tunai' && typeof cashGiven === 'number' ? cashGiven : total;
 
-    const res = await processCheckout({
-      namaPelanggan:
-        orderCustomerName.trim() ||
-        activeOrderInfo?.nama_pelanggan ||
-        (tipePesanan === 'Bungkus' ? 'Pelanggan Bungkus' : 'Pelanggan Meja'),
-      tipePesanan,
-      nomorMeja: tipePesanan === 'Makan Di Tempat' ? orderTableNo.trim() || undefined : undefined,
-      catatan: orderNotes.trim() || undefined,
-      metodePembayaran,
-      nominalBayar: nominal,
-    });
+    try {
+      const res = await processCheckout({
+        namaPelanggan:
+          orderCustomerName.trim() ||
+          activeOrderInfo?.nama_pelanggan ||
+          (tipePesanan === 'Bungkus' ? 'Pelanggan Bungkus' : 'Pelanggan Meja'),
+        tipePesanan,
+        nomorMeja: tipePesanan === 'Makan Di Tempat' ? orderTableNo.trim() || undefined : undefined,
+        catatan: orderNotes.trim() || undefined,
+        metodePembayaran,
+        nominalBayar: nominal,
+      });
 
-    setIsProcessing(false);
+      if (res.success && res.transaksi) {
+        showToast(
+          `Pesanan ${tipePesanan} berhasil dibuat & otomatis masuk ke Pesanan!`,
+          'success'
+        );
+        setIsCheckoutModalOpen(false);
+        setIsOpen(false);
+        setOrderCustomerName('');
+        setOrderTableNo('');
+        setOrderNotes('');
+        setCashGiven('');
+        setTipePesanan('Makan Di Tempat');
 
-    if (res.success && res.transaksi) {
-      showToast(
-        `Pesanan ${tipePesanan} berhasil dibuat & otomatis masuk ke Pesanan!`,
-        'success'
-      );
-      setIsCheckoutModalOpen(false);
-      setIsOpen(false);
-      setOrderCustomerName('');
-      setOrderTableNo('');
-      setOrderNotes('');
-      setCashGiven('');
-      setTipePesanan('Makan Di Tempat');
-
-      // Open receipt modal immediately for printing/sharing
-      onTransactionSuccess(res.transaksi, res.receiptItems);
-    } else {
-      showToast('Gagal memproses pesanan.', 'error');
+        // Open receipt modal immediately for printing/sharing
+        onTransactionSuccess(res.transaksi, res.receiptItems);
+      } else {
+        showToast('Gagal memproses pesanan.', 'error');
+      }
+    } catch (error) {
+      showToast(`Gagal memproses pesanan: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
+      console.error('Checkout error:', error);
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -728,7 +733,11 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
               <div className="pt-2 grid grid-cols-2 gap-2.5 shrink-0">
                 <button
                   type="button"
-                  onClick={() => setIsCheckoutModalOpen(false)}
+                  onClick={() => {
+                    if (window.confirm('Yakin ingin batal?')) {
+                      setIsCheckoutModalOpen(false);
+                    }
+                  }}
                   className="py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-bold text-[var(--teks)] transition active:scale-95 text-center"
                 >
                   Batal

@@ -121,10 +121,9 @@ export const LoginPage: React.FC = () => {
   };
 
   const tabCls = (aktif: boolean) =>
-    `py-2 rounded-md font-medium transition flex items-center justify-center gap-1.5 ${
-      aktif
-        ? 'bg-[var(--kartu)] text-[var(--utama-teks)] shadow-xs'
-        : 'text-[var(--redup)] hover:text-[var(--teks)]'
+    `py-2 rounded-md font-medium transition flex items-center justify-center gap-1.5 ${aktif
+      ? 'bg-[var(--kartu)] text-[var(--utama-teks)] shadow-xs'
+      : 'text-[var(--redup)] hover:text-[var(--teks)]'
     }`;
 
   return (
@@ -283,15 +282,14 @@ export const LoginPage: React.FC = () => {
                       return (
                         <span
                           key={i}
-                          className={`w-4 h-4 rounded-full border-2 transition-all duration-150 ${
-                            terisi
-                              ? salah
-                                ? 'bg-[var(--bahaya)] border-[var(--bahaya)] scale-110'
-                                : 'bg-[var(--teks)] border-[var(--teks)] scale-110'
-                              : salah
-                                ? 'border-[var(--bahaya)]/60'
-                                : 'border-[var(--garis-kuat)]'
-                          }`}
+                          className={`w-4 h-4 rounded-full border-2 transition-all duration-150 ${terisi
+                            ? salah
+                              ? 'bg-[var(--bahaya)] border-[var(--bahaya)] scale-110'
+                              : 'bg-[var(--teks)] border-[var(--teks)] scale-110'
+                            : salah
+                              ? 'border-[var(--bahaya)]/60'
+                              : 'border-[var(--garis-kuat)]'
+                            }`}
                         />
                       );
                     })}
@@ -353,10 +351,6 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Footer info sederhana */}
-        <div className="mt-4 text-center text-xs text-[var(--redup)] flex items-center justify-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-[var(--redup)]" />
-          <span>Keamanan password terenkripsi bcrypt & penyimpanan lokal IndexedDB</span>
-        </div>
       </div>
     </div>
   );

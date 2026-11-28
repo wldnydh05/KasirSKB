@@ -10,9 +10,6 @@ import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 export const GlobalLoadingBar: React.FC = () => {
   const { state } = useGlobalLoading();
 
-  // Only render when not idle
-  if (state === 'idle') return null;
-
   const getConfig = () => {
     switch (state) {
       case 'loading':
@@ -36,6 +33,8 @@ export const GlobalLoadingBar: React.FC = () => {
           text: 'Gagal memuat data',
           ariaLabel: 'Gagal memuat data',
         };
+      default:
+        return null;
     }
   };
 
@@ -43,17 +42,19 @@ export const GlobalLoadingBar: React.FC = () => {
 
   // Announce to screen readers
   useEffect(() => {
+    if (state === 'idle') return;
     const announcement = document.createElement('div');
     announcement.setAttribute('role', 'status');
     announcement.setAttribute('aria-live', 'polite');
     announcement.setAttribute('aria-atomic', 'true');
     announcement.className = 'sr-only';
-    announcement.textContent = config.text;
+    announcement.textContent = config?.text || '';
     document.body.appendChild(announcement);
     setTimeout(() => announcement.remove(), 1000);
-  }, [state, config.text]);
+  }, [state, config?.text]);
 
-  // Since we return null for 'idle', state is guaranteed to be 'loading' | 'success' | 'error' here
+  if (state === 'idle' || !config) return null;
+
   return (
     <div
       className={`fixed top-0 right-0 z-[100] flex items-center gap-2 px-4 py-2 text-white text-xs font-medium transition-all duration-300 transform translate-y-0 opacity-100`}

@@ -415,7 +415,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nama_item: item.nama,
         harga_satuan: item.harga,
         biaya_bahan_baku: item.biaya_bahan_baku || 0,
-        biaya_per_cabang: item.biaya_per_cabang || {},
         jumlah: item.jumlah,
         subtotal: item.subtotal,
         is_manual: Boolean(item.is_manual),
@@ -482,7 +481,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     } catch (err) {
       console.error('Failed to process checkout:', err);
-      return { success: false, receiptItems: [] };
+      // Re-throw error to CartBottomSheet for better error message
+      // Throw with actual error message, not just "Unknown error"
+      if (err instanceof Error) {
+        throw new Error(err.message);
+      }
+      throw new Error('Gagal memproses pesanan: ' + String(err));
     }
   };
 

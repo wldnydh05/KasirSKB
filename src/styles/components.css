@@ -409,9 +409,16 @@ dialog[open]::backdrop { animation: pudar .25s ease; }
 /* Geser konten utama ke kanan saat sidebar ada */
 @media (min-width: 761px) {
   .app-shell { display: flex; }
-  .app-shell > main { margin-left: 220px; }
-  .app-shell > .kepala { margin-left: 220px; }
-  .app-shell > .segmen-wrap { margin-left: 220px; }
+  .app-shell > main { margin-left: 220px !important; }
+  .app-shell > .kepala { margin-left: 220px !important; }
+  .app-shell > .segmen-wrap { margin-left: 220px !important; }
+}
+
+/* Fallback: ensure margin applies even if media query parsing fails in some envs */
+.app-shell:has(aside.sisi) > main,
+.app-shell:has(aside.sisi) > .kepala,
+.app-shell:has(aside.sisi) > .segmen-wrap {
+  margin-left: 220px;
 }
 
 /* ===== Animasi ===== */
