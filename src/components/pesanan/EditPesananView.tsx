@@ -17,11 +17,11 @@ import {
   ShoppingBag,
   User,
   Coffee,
-  ImageOff,
 } from 'lucide-react';
 import { menuService, pesananAktifService } from '../../lib/supabaseService';
 import type { PesananAktif, CartItem, Menu } from '../../types';
 import { formatRupiah } from '../../utils/formatters';
+import { MenuImage } from '../common/MenuImage';
 import { useToast } from '../../context/ToastContext';
 import { useCabang } from '../../context/CabangContext';
 import { Spinner } from '../ui/Spinner';
@@ -247,7 +247,7 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-xl font-black text-[var(--teks)]">
+            <h1 className="text-xl font-semibold text-[var(--teks)]">
               Ubah Pesanan #{order.nomor_pesanan}
             </h1>
             <p className="text-xs text-[var(--redup)]">
@@ -263,28 +263,28 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
           type="button"
           disabled={isSaving || items.length === 0}
           onClick={handleSave}
-          className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-black flex items-center justify-center gap-1.5 transition active:scale-95 ${
+          className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 ${
             isSaving || items.length === 0
               ? 'bg-[var(--garis)] text-[var(--redup)] cursor-not-allowed'
-              : 'bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-white shadow-sm shadow-[var(--utama)]/20'
+              : 'bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-white shadow-sm'
           }`}
         >
           {isSaving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
-          <span>{isSaving ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
+          <span>{isSaving ? 'Menyimpan...' : 'Simpan'}</span>
         </button>
       </div>
 
       {/* Current Order Summary - compact receipt style */}
-      <div className="bg-[var(--kartu)] rounded-3xl p-3 sm:p-4 border border-[var(--garis)]/90 shadow-2xs mb-4">
+      <div className="bg-[var(--kartu)] rounded-2xl p-3 sm:p-4 border border-[var(--garis)]/90 shadow-2xs mb-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-bold text-[var(--redup)] uppercase tracking-wider">
+          <span className="text-xs font-semibold text-[var(--redup)]">
             Rincian Pesanan Saat Ini
           </span>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-bold text-[var(--teks)] bg-[var(--latar)] px-2 py-0.5 rounded">
+            <span className="text-[11px] font-semibold text-[var(--teks)] bg-[var(--latar)] px-2 py-0.5 rounded">
               {totalItems} Item
             </span>
-            <span className="text-sm font-black text-[var(--utama-teks)]">
+            <span className="text-sm font-semibold text-[var(--utama-teks)]">
               {formatRupiah(totalAmount)}
             </span>
           </div>
@@ -293,7 +293,7 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
         <div className="space-y-1.5 max-h-40 overflow-y-auto">
           {items.length === 0 ? (
             <p className="text-xs text-[var(--redup)] text-center py-4">
-              Belum ada item. Tambah dari katalog di bawah.
+              Belum ada item.
             </p>
           ) : (
             items.map((it, idx) => (
@@ -302,7 +302,7 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
                 className="flex justify-between items-center text-xs py-1.5 px-2 bg-[var(--latar)]/50 rounded-xl border border-[var(--garis)]/50"
               >
                 <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className="font-black text-[var(--utama-teks)] bg-[var(--utama-muda)]/80 px-1.5 py-0.5 rounded shrink-0">
+                  <span className="font-semibold text-[var(--utama-teks)] bg-[var(--utama-muda)]/80 px-1.5 py-0.5 rounded shrink-0">
                     {it.jumlah}x
                   </span>
                   <span className="text-[var(--teks)] font-medium truncate">
@@ -310,7 +310,7 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="font-bold text-[var(--teks)]">
+                  <span className="font-semibold text-[var(--teks)]">
                     {formatRupiah(it.subtotal)}
                   </span>
                   <button
@@ -346,9 +346,9 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
                 selectedCategory.toLowerCase() === cat.toLowerCase()
-                  ? 'bg-[var(--utama)] text-white shadow-sm shadow-[var(--utama)]/20'
+                  ? 'bg-[var(--utama)] text-white shadow-sm'
                   : 'bg-[var(--kartu)] border border-[var(--garis)] text-[var(--redup)] hover:bg-[var(--latar)]'
               }`}
             >
@@ -364,10 +364,10 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
           Memuat katalog menu...
         </div>
       ) : filteredMenus.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--kartu)] rounded-3xl border border-dashed border-[var(--garis)] p-6">
+        <div className="text-center py-12 bg-[var(--kartu)] rounded-2xl border border-dashed border-[var(--garis)] p-6">
           <p className="text-sm font-semibold text-[var(--teks)]">Tidak ada menu yang cocok</p>
           <p className="text-xs text-[var(--redup)] mt-1">
-            Coba ubah kata kunci pencarian atau pilih kategori lain.
+            Coba kata kunci lain.
           </p>
         </div>
       ) : (
@@ -389,39 +389,29 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
                     : 'border-[var(--garis)]/90 hover:border-[var(--garis-kuat)] hover:shadow-md'
                 }`}
               >
-                {/* Image 1:1 ratio */}
-                <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-[var(--latar)] mb-2">
-                  {menu.gambar_url ? (
-                    <img
-                      src={menu.gambar_url}
-                      alt={menu.nama}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-[var(--latar)] text-[var(--redup)] p-2 text-center group-hover:bg-[var(--garis)]/60 transition">
-                      <ImageOff className="w-5 h-5 text-[var(--redup)] mb-1" />
-                      <span className="text-[10px] font-bold text-[var(--redup)] leading-tight">
-                        Gambar tidak ada
-                      </span>
-                    </div>
-                  )}
+                {/* Image 1:1 ratio — placeholder rapi kalau belum ada foto */}
+                <div className="relative w-full aspect-square rounded-xl overflow-hidden mb-2">
+                  <MenuImage
+                    src={menu.gambar_url}
+                    nama={menu.nama}
+                    className="absolute inset-0 rounded-xl"
+                  />
 
                   {/* Category Pill Tag */}
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--kartu)]/90 backdrop-blur-xs text-[var(--teks)] shadow-2xs">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--kartu)]/90 backdrop-blur-xs text-[var(--teks)] shadow-2xs">
                     {menu.kategori}
                   </span>
 
                   {/* Quantity In Order Badge */}
                   {qtyInOrder > 0 && (
-                    <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--utama)] text-white text-xs font-extrabold shadow-md border-2 border-white animate-in zoom-in-75">
+                    <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--utama)] text-white text-xs font-semibold shadow-md border-2 border-white animate-in">
                       {qtyInOrder}
                     </span>
                   )}
 
                   {!menu.aktif && (
                     <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                      <span className="text-white text-xs font-bold uppercase tracking-wider bg-[var(--bahaya)] px-2.5 py-1 rounded-full">
+                      <span className="text-white text-xs font-semibold bg-[var(--bahaya)] px-2.5 py-1 rounded-md">
                         Habis
                       </span>
                     </div>
@@ -430,11 +420,11 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
 
                 {/* Details */}
                 <div>
-                  <h3 className="font-bold text-xs text-[var(--teks)] line-clamp-2 leading-tight">
+                  <h3 className="font-semibold text-xs text-[var(--teks)] line-clamp-2 leading-tight">
                     {menu.nama}
                   </h3>
                   <div className="mt-1 flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-[var(--utama-teks)]">
+                    <span className="text-xs font-semibold text-[var(--utama-teks)]">
                       {menu.harga_custom
                         ? menu.harga_range
                           ? `Rp${menu.harga_range}`
@@ -459,17 +449,16 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
       {/* Custom Price Dialog */}
       {customPriceMenu && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--kartu)] shadow-2xl p-5 border border-[var(--garis)] animate-in zoom-in-95">
-            <h3 className="text-base font-black text-[var(--teks)]">{customPriceMenu.nama}</h3>
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--kartu)] shadow-2xl p-5 border border-[var(--garis)] animate-in">
+            <h3 className="text-base font-semibold text-[var(--teks)]">{customPriceMenu.nama}</h3>
             <p className="text-xs text-[var(--redup)] mt-0.5 mb-4 leading-relaxed">
-              Masukkan harga menu ini
-              {customPriceMenu.harga_range
-                ? ` — di menu asli Rp${customPriceMenu.harga_range}`
+              Masukkan harga{customPriceMenu.harga_range
+                ? ` (Rp${customPriceMenu.harga_range})`
                 : ''}.
             </p>
 
             <div className="relative mb-4">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--redup)] pointer-events-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--redup)] pointer-events-none">
                 Rp
               </span>
               <input
@@ -478,11 +467,11 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
                 inputMode="numeric"
                 value={customPriceInput}
                 onChange={(e) => setCustomPriceInput(e.target.value.replace(/\D/g, ''))}
-                placeholder="Contoh: 16000"
+                placeholder="16000"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleConfirmCustomPrice();
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-lg font-black text-[var(--teks)] bg-[var(--latar)] border border-[var(--garis-kuat)] rounded-xl outline-none focus:border-[var(--utama-teks)]"
+                className="w-full pl-9 pr-3 py-2.5 text-lg font-semibold text-[var(--teks)] bg-[var(--latar)] border border-[var(--garis-kuat)] rounded-xl outline-none focus:border-[var(--utama-teks)]"
               />
             </div>
 
@@ -490,14 +479,14 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
               <button
                 type="button"
                 onClick={() => setCustomPriceMenu(null)}
-                className="py-2.5 rounded-xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-bold text-[var(--teks)] transition active:scale-95"
+                className="py-2.5 rounded-xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-semibold text-[var(--teks)] transition active:scale-95"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleConfirmCustomPrice}
-                className="py-2.5 rounded-xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-xs font-black text-white shadow-sm transition active:scale-95"
+                className="py-2.5 rounded-xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-xs font-semibold text-white shadow-sm transition active:scale-95"
               >
                 Tambah ke Pesanan
               </button>
@@ -509,12 +498,12 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
       {/* CANCEL CHANGES CONFIRMATION */}
       {isCancelDialogOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--kartu)] shadow-2xl p-6 border border-[var(--garis)] text-center animate-in zoom-in-95">
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--kartu)] shadow-2xl p-6 border border-[var(--garis)] text-center animate-in">
             <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3.5">
               <AlertCircle className="w-7 h-7" />
             </div>
 
-            <h3 className="text-base font-black text-[var(--teks)] mb-1.5 leading-snug">
+            <h3 className="text-base font-semibold text-[var(--teks)] mb-1.5 leading-snug">
               Yakin ingin batalkan ubah pesanan?
             </h3>
             <p className="text-xs text-[var(--redup)] mb-6 leading-relaxed">
@@ -525,7 +514,7 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCancelDialogOpen(false)}
-                className="py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-bold text-[var(--teks)] transition active:scale-95"
+                className="py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-semibold text-[var(--teks)] transition active:scale-95"
               >
                 Lanjut Mengubah
               </button>
@@ -536,9 +525,9 @@ export const EditPesananView: React.FC<EditPesananViewProps> = ({
                   setIsCancelDialogOpen(false);
                   onBack();
                 }}
-                className="py-3 px-3 rounded-2xl bg-[var(--bahaya)] hover:bg-[var(--bahaya-teks)] text-xs font-black text-white shadow-sm shadow-[var(--bahaya-teks)]/20 transition active:scale-95"
+                className="py-3 px-3 rounded-2xl bg-[var(--bahaya)] hover:bg-[var(--bahaya-teks)] text-xs font-semibold text-white shadow-sm transition active:scale-95"
               >
-                Ya, Batalkan
+                Batalkan
               </button>
             </div>
           </div>

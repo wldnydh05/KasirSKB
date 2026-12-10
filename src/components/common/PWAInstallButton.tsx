@@ -44,19 +44,19 @@ export const PWAInstallButton: React.FC = () => {
 
         {showIOSGuide && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-            <div className="w-full max-w-sm rounded-2xl bg-[var(--kartu)] p-5 shadow-2xl animate-in fade-in zoom-in-95">
+            <div className="w-full max-w-sm rounded-2xl bg-[var(--kartu)] p-5 shadow-2xl animate-in fade-in">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--garis)]">
-                <h3 className="text-base font-bold text-[var(--teks)]">Pasang S.K.B di iPhone/iPad</h3>
+                <h3 className="text-base font-semibold text-[var(--teks)]">Pasang S.K.B di iPhone/iPad</h3>
                 <button
                   onClick={() => setShowIOSGuide(false)}
-                  className="rounded-full p-1 text-[var(--redup)] hover:text-[var(--redup)]"
+                  className="rounded-md p-1 text-[var(--redup)] hover:text-[var(--redup)]"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <div className="mt-3 space-y-3 text-sm text-[var(--redup)]">
                 <div className="flex items-start gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--utama-muda)] text-xs font-bold text-[var(--utama-teks)]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--utama-muda)] text-xs font-semibold text-[var(--utama-teks)]">
                     1
                   </span>
                   <p>
@@ -64,7 +64,7 @@ export const PWAInstallButton: React.FC = () => {
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--utama-muda)] text-xs font-bold text-[var(--utama-teks)]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--utama-muda)] text-xs font-semibold text-[var(--utama-teks)]">
                     2
                   </span>
                   <p>
@@ -72,11 +72,11 @@ export const PWAInstallButton: React.FC = () => {
                   </p>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--utama-muda)] text-xs font-bold text-[var(--utama-teks)]">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--utama-muda)] text-xs font-semibold text-[var(--utama-teks)]">
                     3
                   </span>
                   <p>
-                    Tekan <strong>Tambah</strong>. S.K.B siap dipakai offline layaknya aplikasi native!
+                    Tekan <strong>Tambah</strong>.
                   </p>
                 </div>
               </div>

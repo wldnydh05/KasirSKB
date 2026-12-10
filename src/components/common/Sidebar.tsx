@@ -79,7 +79,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, onOpe
 
   return (
     <aside className="sisi" aria-label="Navigasi utama">
-      <span className="sisi-judul">Menu Utama</span>
       {items.map((item) => (
         <button
           key={item.id ?? item.label}
@@ -92,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentTab, onSelectTab, onOpe
             {item.icon}
             {(item.hitung ?? 0) > 0 && (
               <span
-                className={`absolute -top-1.5 -right-2 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full text-[10px] font-bold text-white ${warnaBadge(item.warna)}`}
+                className={`absolute -top-1.5 -right-2 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-md text-[10px] font-semibold text-white ${warnaBadge(item.warna)}`}
               >
                 {item.hitung}
               </span>

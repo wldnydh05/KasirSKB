@@ -3,10 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react';
 import { globalLoading } from '../lib/globalLoading';
 
-export type GlobalLoadingState = 'idle' | 'loading' | 'success' | 'error';
+// Tidak ada lagi state "success": pil "Data berhasil dimuat" yang muncul
+// setiap selesai query adalah sumber utama kesan refresh berulang.
+// Bar hanya tampil saat loading lambat, dan saat gagal.
+export type GlobalLoadingState = 'idle' | 'loading' | 'error';
 
 interface GlobalLoadingContextType {
   state: GlobalLoadingState;
@@ -28,36 +31,40 @@ interface GlobalLoadingProviderProps {
 
 export const GlobalLoadingProvider: React.FC<GlobalLoadingProviderProps> = ({ children }) => {
   const [state, setState] = useState<GlobalLoadingState>('idle');
-  const [successTimeout, setSuccessTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
-  const [errorTimeout, setErrorTimeout] = useState<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearTimeouts = useCallback(() => {
-    if (successTimeout) clearTimeout(successTimeout);
-    if (errorTimeout) clearTimeout(errorTimeout);
-    setSuccessTimeout(null);
-    setErrorTimeout(null);
-  }, [successTimeout, errorTimeout]);
+  // Timeout sembunyi disimpan di ref, bukan state: sebelumnya timeout disimpan di
+  // state sehingga setiap kali timeout dibuat, provider re-render dan
+  // effect subscribe ulang — timer sembunyi bisa ter-reset berulang kali
+  // oleh query latar (realtime, rekonsiliasi cabang) dan bar "Memuat..."
+  // nempel terus di layar.
+  const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const clearHideTimeout = () => {
+      if (hideTimeoutRef.current) {
+        clearTimeout(hideTimeoutRef.current);
+        hideTimeoutRef.current = null;
+      }
+    };
+
     const unsubscribe = globalLoading.subscribe((loading, success) => {
-      clearTimeouts();
+      clearHideTimeout();
       if (loading) {
         setState('loading');
+      } else if (success === false) {
+        setState('error');
+        hideTimeoutRef.current = setTimeout(() => setState('idle'), 3000);
       } else {
-        const nextState = success ? 'success' : 'error';
-        setState(nextState);
-        // Auto-hide success/error after delay
-        if (success) {
-          const t = setTimeout(() => setState('idle'), 2000);
-          setSuccessTimeout(t);
-        } else {
-          const t = setTimeout(() => setState('idle'), 3000);
-          setErrorTimeout(t);
-        }
+        // Selesai dengan sukses: langsung idle, tanpa pil "berhasil dimuat".
+        setState('idle');
       }
     });
-    return unsubscribe;
-  }, [clearTimeouts]);
+    return () => {
+      clearHideTimeout();
+      unsubscribe();
+    };
+    // Subscribe sekali saja saat mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <GlobalLoadingContext.Provider value={{ state }}>

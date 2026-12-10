@@ -148,7 +148,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
   const handleRemovePhoto = () => {
     setFotoUrl('');
-    showToast('Foto profil dihapus (akan disimpan saat klik Simpan Profil)', 'info');
+    showToast('Foto profil dihapus (akan disimpan saat klik Simpan)', 'info');
   };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
@@ -171,7 +171,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     });
     setIsSubmitting(false);
     if (success) {
-      showToast('Profil berhasil diperbarui!', 'success');
+      showToast('Profil berhasil diperbarui', 'success');
       onClose();
     } else {
       showToast('Gagal memperbarui profil.', 'error');
@@ -220,7 +220,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     setIsSubmitting(false);
 
     if (res.success) {
-      showToast(`Akun kasir "${newKasirUsername}" berhasil dibuat!`, 'success');
+      showToast(`Akun kasir "${newKasirUsername}" berhasil dibuat`, 'success');
       setNewKasirUsername('');
       setNewKasirPassword('');
       setShowAddKasirForm(false);
@@ -268,7 +268,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
     setIsSubmitting(false);
 
     if (res.success) {
-      showToast('Data kasir berhasil diperbarui!', 'success');
+      showToast('Data kasir berhasil diperbarui', 'success');
       setEditingKasirId(null);
       await loadKasirList();
     } else {
@@ -346,7 +346,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               className="w-11 h-11 rounded-lg object-cover border border-[var(--garis)]"
             />
           ) : (
-            <div className="w-11 h-11 rounded-lg bg-[var(--utama)] text-white font-bold text-base flex items-center justify-center shrink-0">
+            <div className="w-11 h-11 rounded-lg bg-[var(--utama)] text-white font-semibold text-base flex items-center justify-center shrink-0">
               {userInitial}
             </div>
           )}
@@ -362,7 +362,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                     : 'bg-[var(--utama-muda)] text-[var(--utama-teks)] border border-[var(--garis)]'
                 }`}
               >
-                {user.role === 'owner' ? 'Pemilik Usaha (Owner)' : 'Staf Kasir'}
+                {user.role === 'owner' ? 'Owner' : 'Kasir'}
               </span>
             </div>
           </div>
@@ -402,7 +402,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               >
                 <Users className="w-3.5 h-3.5" />
                 <span>Kelola Kasir</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[var(--utama-muda)] text-[var(--utama-teks)] font-bold">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-[var(--utama-muda)] text-[var(--utama-teks)] font-semibold">
                   {kasirList.length}
                 </span>
               </button>
@@ -416,7 +416,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               >
                 <Building2 className="w-3.5 h-3.5" />
                 <span>Kelola Cabang</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[var(--utama-muda)] text-[var(--utama-teks)] font-bold">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-[var(--utama-muda)] text-[var(--utama-teks)] font-semibold">
                   {cabangList.length}
                 </span>
               </button>
@@ -436,15 +436,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   </div>
                   <div>
                     <span className="text-sm font-semibold text-[var(--teks)]">Mode Tampilan</span>
-                    <p className="text-[11px] text-[var(--redup)] mt-0.5">
-                      {mode === 'gelap' ? 'Mode gelap aktif' : 'Mode terang aktif'}
-                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={toggle}
-                  className={`relative inline-flex h-7 w-13 flex-shrink-0 cursor-pointer rounded-full transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--utama-teks)] focus:ring-offset-2 focus:ring-offset-[var(--kartu)] ${
+                  className={`relative inline-flex h-7 w-13 flex-shrink-0 cursor-pointer rounded-md transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[var(--utama-teks)] focus:ring-offset-2 focus:ring-offset-[var(--kartu)] ${
                     mode === 'gelap'
                       ? 'bg-[var(--utama)] border-2 border-[var(--utama-teks)]'
                       : 'bg-[var(--garis-kuat)] border-2 border-[var(--garis)]'
@@ -543,7 +540,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   className="flex items-center gap-1.5 text-xs font-medium text-red-600 hover:text-red-700 px-3 py-2 rounded-lg hover:bg-red-50 transition"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>Keluar (Logout)</span>
+                  <span>Keluar</span>
                 </button>
 
                 <button
@@ -551,7 +548,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   disabled={isSubmitting}
                   className="px-4 py-2 rounded-lg text-xs font-medium text-white bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] transition disabled:opacity-50 cursor-pointer"
                 >
-                  {isSubmitting ? 'Menyimpan...' : 'Simpan Profil'}
+                  {isSubmitting ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
             </form>
@@ -568,7 +565,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   value={oldPassword}
                   onChange={(e) => setOldPassword(e.target.value)}
                   className="w-full px-3 py-2 text-sm bg-[var(--kartu)] border border-[var(--garis-kuat)] rounded-lg focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] outline-none"
-                  placeholder="Masukkan password saat ini"
+                  placeholder="Password saat ini"
                   required
                 />
               </div>
@@ -582,7 +579,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   className="w-full px-3 py-2 text-sm bg-[var(--kartu)] border border-[var(--garis-kuat)] rounded-lg focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] outline-none"
-                  placeholder="Minimal 4 karakter"
+                  placeholder="Password baru"
                   required
                 />
               </div>
@@ -596,7 +593,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   className="w-full px-3 py-2 text-sm bg-[var(--kartu)] border border-[var(--garis-kuat)] rounded-lg focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] outline-none"
-                  placeholder="Ketik ulang password baru"
+                  placeholder="Ulangi password baru"
                   required
                 />
               </div>
@@ -607,7 +604,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   disabled={isSubmitting}
                   className="w-full py-2.5 rounded-lg text-xs font-medium text-white bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] transition cursor-pointer"
                 >
-                  {isSubmitting ? 'Memproses...' : 'Perbarui Password'}
+                  {isSubmitting ? 'Memproses...' : 'Simpan'}
                 </button>
               </div>
             </form>
@@ -615,19 +612,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
           {activeTab === 'kasir' && isOwner && (
             <div className="space-y-4">
-              {/* Info banner wewenang owner */}
-              <div className="p-3 rounded-lg bg-[var(--utama-muda)] border border-[var(--garis)] text-[var(--utama-teks)] text-xs">
-                <p className="font-semibold text-[var(--utama-teks)]">Hak Akses Pemilik Usaha (Owner)</p>
-                <p className="text-[var(--utama-teks)] mt-0.5 leading-relaxed">
-                  Hanya akun Owner yang memiliki wewenang untuk mendaftarkan akun kasir, mengatur penempatan cabang, dan mereset password kasir.
-                </p>
-              </div>
 
               {/* Action bar */}
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-sm font-semibold text-[var(--teks)]">Daftar Akun Kasir</h4>
-                  <p className="text-xs text-[var(--redup)]">Staf yang berwenang melayani transaksi kasir</p>
                 </div>
 
                 <button
@@ -643,7 +632,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   ) : (
                     <>
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ Tambah Kasir</span>
+                      <span>Tambah Kasir</span>
                     </>
                   )}
                 </button>
@@ -655,9 +644,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                   onSubmit={handleAddKasirSubmit}
                   className="p-3.5 bg-[var(--latar)] rounded-lg border border-[var(--garis)] space-y-3"
                 >
-                  <div className="text-xs font-semibold text-[var(--teks)]">
-                    Form Pendaftaran Kasir Baru
-                  </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
@@ -668,7 +654,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                         type="text"
                         value={newKasirUsername}
                         onChange={(e) => setNewKasirUsername(e.target.value)}
-                        placeholder="Contoh: maemunah"
+                        placeholder="Username"
                         className="w-full px-3 py-1.5 text-xs bg-[var(--kartu)] border border-[var(--garis-kuat)] rounded-lg focus:border-[var(--utama-teks)] outline-none"
                         required
                       />
@@ -732,7 +718,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                       disabled={isSubmitting}
                       className="px-4 py-1.5 rounded-lg bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] text-white text-xs font-medium disabled:opacity-50 cursor-pointer"
                     >
-                      {isSubmitting ? 'Menyimpan...' : 'Simpan Kasir'}
+                      {isSubmitting ? 'Menyimpan...' : 'Simpan'}
                     </button>
                   </div>
                 </form>
@@ -747,9 +733,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               ) : kasirList.length === 0 ? (
                 <div className="py-6 text-center bg-[var(--latar)] rounded-lg border border-dashed border-[var(--garis-kuat)] p-4">
                   <p className="text-xs font-medium text-[var(--teks)]">Belum ada akun kasir terdaftar</p>
-                  <p className="text-[11px] text-[var(--redup)] mt-0.5">
-                    Silakan klik tombol "+ Tambah Kasir" untuk mendaftarkan akun staf pertama.
-                  </p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -800,7 +783,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
                             <div>
                               <label className="block text-[11px] font-medium text-[var(--redup)] mb-1">
-                                Reset PIN Baru (6 digit, kosongkan bila tidak diubah)
+                                PIN Baru
                               </label>
                               <div className="relative">
                                 <input
@@ -813,7 +796,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
                                       e.target.value.replace(/\D/g, '').slice(0, 6)
                                     )
                                   }
-                                  placeholder="6 digit angka"
+                                  placeholder="Kosongkan jika tidak diubah"
                                   className="w-full pl-2.5 pr-8 py-1 text-xs border border-[var(--garis-kuat)] rounded-md outline-none focus:border-[var(--utama-teks)]"
                                 />
                                 <button
@@ -892,14 +875,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
 
           {activeTab === 'cabang' && isOwner && (
             <div className="space-y-4">
-              {/* Info banner wewenang owner */}
-              <div className="p-3 rounded-lg bg-[var(--utama-muda)] border border-[var(--garis)] text-[var(--utama-teks)] text-xs">
-                <p className="font-semibold text-[var(--utama-teks)]">Kelola Cabang</p>
-                <p className="text-[var(--utama-teks)] mt-0.5 leading-relaxed">
-                  Tambah, ubah nama, atau hapus cabang. Perubahan nama otomatis diperbarui ke data
-                  kasir, menu, dan transaksi terkait.
-                </p>
-              </div>
+              <p className="text-xs text-[var(--redup)]">
+                Nama baru berlaku di kasir, menu, dan transaksi.
+              </p>
 
               {/* Form tambah cabang */}
               <form
@@ -908,13 +886,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
               >
                 <div className="flex-1 min-w-0">
                   <label className="block text-xs font-medium text-[var(--teks)] mb-1">
-                    Nama Cabang Baru
+                    Nama Cabang
                   </label>
                   <input
                     type="text"
                     value={newCabangName}
                     onChange={(e) => setNewCabangName(e.target.value)}
-                    placeholder="Contoh: Cabang 3"
+                    placeholder="Nama cabang"
                     className="w-full px-3 py-1.5 text-xs bg-[var(--kartu)] border border-[var(--garis-kuat)] rounded-lg focus:border-[var(--utama-teks)] outline-none"
                   />
                 </div>

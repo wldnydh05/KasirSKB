@@ -5,7 +5,7 @@
 
 import React, { useEffect } from 'react';
 import { useGlobalLoading } from '../../context/GlobalLoadingContext';
-import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
+import { XCircle, Loader2 } from 'lucide-react';
 
 export const GlobalLoadingBar: React.FC = () => {
   const { state } = useGlobalLoading();
@@ -18,13 +18,6 @@ export const GlobalLoadingBar: React.FC = () => {
           icon: <Loader2 className="w-4 h-4 animate-spin" />,
           text: 'Memuat...',
           ariaLabel: 'Data sedang dimuat',
-        };
-      case 'success':
-        return {
-          bg: 'bg-[var(--sukses)]',
-          icon: <CheckCircle className="w-4 h-4" />,
-          text: 'Data berhasil dimuat',
-          ariaLabel: 'Data berhasil dimuat',
         };
       case 'error':
         return {
@@ -63,7 +56,7 @@ export const GlobalLoadingBar: React.FC = () => {
       aria-label={config.ariaLabel}
     >
       <div
-        className={`${config.bg} rounded-full px-3 py-1.5 flex items-center gap-1.5 shadow-lg shadow-[var(--utama)]/30`}
+        className={`${config.bg} rounded-lg px-3 py-1.5 flex items-center gap-1.5 shadow-lg`}
       >
         {config.icon}
         <span>{config.text}</span>

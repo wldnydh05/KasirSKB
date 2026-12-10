@@ -15,6 +15,7 @@ import { formatRupiah } from '../../utils/formatters';
 import { useToast } from '../../context/ToastContext';
 import { useCabang } from '../../context/CabangContext';
 import { Spinner } from '../../components/ui/Spinner';
+import { MenuImage } from '../../components/common/MenuImage';
 
 export const PengaturanBiayaView: React.FC = () => {
   const { showToast } = useToast();
@@ -57,27 +58,42 @@ export const PengaturanBiayaView: React.FC = () => {
         }
         setBahanBakuInputs(inputs);
 
-        // Ambil biaya hari ini berdasarkan activeTab (single cabang)
+        // Ambil biaya hari ini berdasarkan activeTab.
+        // Kalau tab 'Semua', gabungkan rincian semua cabang supaya biaya
+        // operasional hari ini tetap terlihat (sebelumnya: "Belum ada data").
         const today = getFormattedDate(new Date());
-        let latestCost = null;
-
-        if (activeTab !== 'Semua') {
-          latestCost = await biayaService.getByDateAndCabang(today, activeTab);
-        }
-
-        if (latestCost) {
-          if (latestCost.rincian && latestCost.rincian.length > 0) {
-            setRincian(latestCost.rincian);
-            rincianKeyRef.current = latestCost.rincian.length;
-          } else {
-            const totalLama =
-              (latestCost.biaya_operasional || 0) + (latestCost.biaya_operasional_lainnya || 0);
-            setRincian(totalLama > 0 ? [{ nama: 'Biaya Operasional Harian', biaya: totalLama }] : []);
-            rincianKeyRef.current = totalLama > 0 ? 1 : 0;
+        if (activeTab === 'Semua') {
+          const allToday = await biayaService.getByDateRange(today, today);
+          const merged: BiayaRincianItem[] = [];
+          for (const b of allToday) {
+            if (b.rincian && b.rincian.length > 0) {
+              merged.push(...b.rincian);
+            } else {
+              const totalLama =
+                (b.biaya_operasional || 0) + (b.biaya_operasional_lainnya || 0);
+              if (totalLama > 0) {
+                merged.push({ nama: 'Biaya Operasional Harian', biaya: totalLama });
+              }
+            }
           }
+          setRincian(merged);
+          rincianKeyRef.current = merged.length;
         } else {
-          setRincian([]);
-          rincianKeyRef.current = 0;
+          const latestCost = await biayaService.getByDateAndCabang(today, activeTab);
+          if (latestCost) {
+            if (latestCost.rincian && latestCost.rincian.length > 0) {
+              setRincian(latestCost.rincian);
+              rincianKeyRef.current = latestCost.rincian.length;
+            } else {
+              const totalLama =
+                (latestCost.biaya_operasional || 0) + (latestCost.biaya_operasional_lainnya || 0);
+              setRincian(totalLama > 0 ? [{ nama: 'Biaya Operasional Harian', biaya: totalLama }] : []);
+              rincianKeyRef.current = totalLama > 0 ? 1 : 0;
+            }
+          } else {
+            setRincian([]);
+            rincianKeyRef.current = 0;
+          }
         }
       } finally {
         setIsLoading(false);
@@ -198,38 +214,42 @@ export const PengaturanBiayaView: React.FC = () => {
         rincianKeyRef.current = rincianTersimpan.length;
       }
 
-      // 2. SAVE HPP PER MENU FOR ACTIVE TAB
-      if (activeTab !== 'Semua') {
-        for (const [idStr, perCabang] of Object.entries(bahanBakuInputs)) {
-          try {
-            const menuId = Number(idStr);
-            const hppValue = perCabang[activeTab] ?? 0;
+      // 2. SAVE HPP PER MENU
+      // Dulu hanya tersimpan saat tab cabang tertentu aktif; HPP yang diubah
+      // di tab "Semua" tidak tersimpan walau pesan sukses bilang tersimpan.
+      // Sekarang simpan juga di tab "Semua", dengan membandingkan nilai
+      // tiap cabang yang tampil (tab cabang tertentu tetap seperti dulu).
+      const cabangUntukSimpan = activeTab === 'Semua' ? cabangList : [activeTab];
+      for (const [idStr, perCabang] of Object.entries(bahanBakuInputs)) {
+        try {
+          const menuId = Number(idStr);
 
-            // Skip jika tidak ada perubahan HPP
-            const existingMenu = menus.find((m) => m.id === menuId);
-            const existingPerCabang = (existingMenu?.biaya_per_cabang as Record<string, number>) || {};
-            const existingHpp = existingPerCabang[activeTab] ?? existingMenu?.biaya_bahan_baku ?? 0;
-            if (existingHpp === hppValue) {
-              continue; // Skip, tidak ada perubahan
-            }
-
-            // Hitung default HPP (rata-rata) untuk fallback biaya_bahan_baku
-            const hppValues = Object.values(perCabang);
-            const hppDefault = hppValues.length > 0
-              ? Math.round(hppValues.reduce((a, b) => a + b, 0) / hppValues.length)
-              : 0;
-
-            await menuService.update(menuId, {
-              biaya_bahan_baku: hppDefault,
-              biaya_per_cabang: perCabang,
-              updated_at: new Date().toISOString(),
-            });
-            console.log(`✅ HPP tersimpan untuk menu ${existingMenu?.nama || menuId}:`, perCabang);
-          } catch (menuErr) {
-            console.error('❌ Gagal update menu HPP:', idStr, menuErr);
-            const menu = menus.find((m) => m.id === Number(idStr));
-            if (menu) failedMenus.push(menu.nama);
+          // Skip jika tidak ada perubahan HPP
+          const existingMenu = menus.find((m) => m.id === menuId);
+          const existingPerCabang = (existingMenu?.biaya_per_cabang as Record<string, number>) || {};
+          const berubah = cabangUntukSimpan.some(
+            (c) => (perCabang[c] ?? 0) !== (existingPerCabang[c] ?? existingMenu?.biaya_bahan_baku ?? 0),
+          );
+          if (!berubah) {
+            continue; // Skip, tidak ada perubahan
           }
+
+          // Hitung default HPP (rata-rata) untuk fallback biaya_bahan_baku
+          const hppValues = Object.values(perCabang);
+          const hppDefault = hppValues.length > 0
+            ? Math.round(hppValues.reduce((a, b) => a + b, 0) / hppValues.length)
+            : 0;
+
+          await menuService.update(menuId, {
+            biaya_bahan_baku: hppDefault,
+            biaya_per_cabang: perCabang,
+            updated_at: new Date().toISOString(),
+          });
+          console.log(`✅ HPP tersimpan untuk menu ${existingMenu?.nama || menuId}:`, perCabang);
+        } catch (menuErr) {
+          console.error('❌ Gagal update menu HPP:', idStr, menuErr);
+          const menu = menus.find((m) => m.id === Number(idStr));
+          if (menu) failedMenus.push(menu.nama);
         }
       }
 
@@ -282,13 +302,10 @@ export const PengaturanBiayaView: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-xl font-extrabold text-[var(--teks)] tracking-tight flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-[var(--teks)] tracking-tight flex items-center gap-2">
             <DollarSign className="w-6 h-6 text-[var(--utama-teks)]" />
             <span>Pengaturan Biaya & Laba/Rugi</span>
           </h2>
-          <p className="text-xs text-[var(--redup)] mt-0.5">
-            Kelola HPP per menu & biaya operasional harian per cabang
-          </p>
         </div>
       </div>
 
@@ -300,13 +317,13 @@ export const PengaturanBiayaView: React.FC = () => {
               key={c}
               type="button"
               onClick={() => handleTabChange(c)}
-              className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-bold transition-all duration-200 whitespace-nowrap ${
+              className={`flex-shrink-0 px-4 py-2 rounded-2xl text-sm font-semibold transition-colors duration-200 whitespace-nowrap ${
                 activeTab === c
-                  ? 'bg-[var(--utama)] text-white shadow-[var(--utama)]/30'
+                  ? 'bg-[var(--utama)] text-white'
                   : 'bg-[var(--kartu)] text-[var(--teks)] border border-[var(--garis)] hover:bg-[var(--latar)]'
               }`}
             >
-              {c === 'Semua' ? '📋 Semua' : c}
+              {c}
             </button>
           ))}
         </div>
@@ -316,20 +333,20 @@ export const PengaturanBiayaView: React.FC = () => {
       {activeTab !== 'Semua' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
           <div className="bg-[var(--kartu)] rounded-2xl p-4 border border-[var(--garis)]">
-            <p className="text-[11px] text-[var(--redup)] uppercase tracking-wide">Total Jual</p>
-            <p className="text-lg font-extrabold text-[var(--teks)] mt-1">{formatRupiah(metrics.totalPenjualan)}</p>
+            <p className="text-[11px] text-[var(--redup)] tracking-wide">Total Jual</p>
+            <p className="text-lg font-semibold text-[var(--teks)] mt-1">{formatRupiah(metrics.totalPenjualan)}</p>
           </div>
           <div className="bg-[var(--kartu)] rounded-2xl p-4 border border-[var(--garis)]">
-            <p className="text-[11px] text-[var(--redup)] uppercase tracking-wide">Total HPP</p>
-            <p className="text-lg font-extrabold text-amber-600 mt-1">{formatRupiah(metrics.totalHPP)}</p>
+            <p className="text-[11px] text-[var(--redup)] tracking-wide">Total HPP</p>
+            <p className="text-lg font-semibold text-amber-600 mt-1">{formatRupiah(metrics.totalHPP)}</p>
           </div>
           <div className="bg-[var(--kartu)] rounded-2xl p-4 border border-[var(--garis)]">
-            <p className="text-[11px] text-[var(--redup)] uppercase tracking-wide">Biaya Ops</p>
-            <p className="text-lg font-extrabold text-orange-600 mt-1">{formatRupiah(totalOperasional)}</p>
+            <p className="text-[11px] text-[var(--redup)] tracking-wide">Biaya Ops</p>
+            <p className="text-lg font-semibold text-orange-600 mt-1">{formatRupiah(totalOperasional)}</p>
           </div>
           <div className={`bg-[var(--kartu)] rounded-2xl p-4 border border-[var(--garis)] ${metrics.labaBersih >= 0 ? 'border-emerald-300' : 'border-rose-300'}`}>
-            <p className="text-[11px] text-[var(--redup)] uppercase tracking-wide">Laba Bersih</p>
-            <p className={`text-lg font-extrabold mt-1 ${metrics.labaBersih >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <p className="text-[11px] text-[var(--redup)] tracking-wide">Laba Bersih</p>
+            <p className={`text-lg font-semibold mt-1 ${metrics.labaBersih >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
               {formatRupiah(metrics.labaBersih)}
             </p>
           </div>
@@ -355,9 +372,9 @@ export const PengaturanBiayaView: React.FC = () => {
       <form onSubmit={handleSave} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left Column: Menu HPP Table */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="bg-[var(--kartu)] rounded-3xl border border-[var(--garis)]/90 shadow-2xs overflow-hidden">
+          <div className="bg-[var(--kartu)] rounded-2xl border border-[var(--garis)]/90 shadow-2xs overflow-hidden">
             <div className="p-4 border-b border-[var(--garis)] flex items-center justify-between">
-              <h3 className="font-bold text-sm text-[var(--teks)] flex items-center gap-2">
+              <h3 className="font-semibold text-sm text-[var(--teks)] flex items-center gap-2">
                 <BarChart2 className="w-4 h-4 text-[var(--utama-teks)]" />
                 <span>HPP per Menu — {activeTab === 'Semua' ? 'Semua Cabang' : activeTab}</span>
               </h3>
@@ -373,80 +390,86 @@ export const PengaturanBiayaView: React.FC = () => {
               ) : (
                 activeMenus.map((menu) => {
                   const perCabang = bahanBakuInputs[menu.id!] || {};
-                  const currentHPP = perCabang[activeTab] ?? menu.biaya_bahan_baku ?? 0;
+                  // Satu baris per menu: input HPP sejajar dengan menu, bukan
+                  // di kotak kedua di bawahnya. Nama cabang tidak diulang di
+                  // tiap baris — cabang sudah terlihat di tab dan judul kartu.
+                  // Cabang efektif: tab cabang tertentu, atau satu-satunya
+                  // cabang saat tab "Semua".
+                  const cabangEfektif =
+                    activeTab !== 'Semua'
+                      ? activeTab
+                      : cabangList.length === 1
+                        ? cabangList[0]
+                        : null;
+                  const currentHPP = cabangEfektif
+                    ? (perCabang[cabangEfektif] ?? menu.biaya_bahan_baku ?? 0)
+                    : (menu.biaya_bahan_baku ?? 0);
                   const margin = menu.harga - currentHPP;
                   const marginPct = menu.harga > 0 ? Math.round((margin / menu.harga) * 100) : 0;
 
                   return (
                     <div
                       key={menu.id}
-                      className="p-3.5 sm:p-4 hover:bg-[var(--latar)]/70 transition"
+                      className="px-3 py-3 sm:px-4 hover:bg-[var(--latar)]/70 transition"
                     >
-                      <div className="flex items-center gap-3 mb-2">
-                        <img
-                          src={
-                            menu.gambar_url ||
-                            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=100'
-                          }
-                          alt={menu.nama}
-                          className="w-11 h-11 rounded-xl object-cover shrink-0"
+                      <div className="flex items-center gap-3">
+                        <MenuImage
+                          src={menu.gambar_url}
+                          nama={menu.nama}
+                          className="w-11 h-11 rounded-xl shrink-0"
                         />
                         <div className="flex-1 min-w-0">
-                          <div className="font-bold text-xs sm:text-sm text-[var(--teks)] truncate">
+                          <div className="font-semibold text-xs sm:text-sm text-[var(--teks)] truncate">
                             {menu.nama}
                           </div>
-                          <div className="text-xs text-[var(--redup)] flex items-center gap-2 mt-0.5">
+                          <div className="text-xs text-[var(--redup)] mt-0.5 truncate">
                             <span>Jual: {formatRupiah(menu.harga)}</span>
-                            <span>·</span>
-                            <span className={margin >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold>
+                            <span> · </span>
+                            <span className={margin >= 0 ? 'text-emerald-600' : 'text-rose-600'}>
                               Margin: {marginPct}%
                             </span>
                           </div>
                         </div>
-                      </div>
 
-                      {activeTab === 'Semua' ? (
-                        // Show all cabang inputs - label sejajar input (row)
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                          {cabangList.map((c) => (
-                            <div key={c} className="flex items-center gap-2 p-2 bg-[var(--latar)] rounded-xl border border-[var(--garis)]">
-                              <label className="text-[10px] font-medium text-[var(--redup)] uppercase tracking-wide shrink-0 w-16">
-                                {c}
-                              </label>
-                              <input
-                                type="number"
-                                min="0"
-                                step="500"
-                                inputMode="numeric"
-                                placeholder="0"
-                                title="HPP untuk cabang ini. Kosong = 0."
-                                value={perCabang[c] || ''}
-                                onChange={(e) => handleBahanChange(menu.id!, c, e.target.value)}
-                                className="flex-1 min-w-0 px-2.5 py-1.5 text-right font-bold text-xs rounded-lg border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] bg-[var(--kartu)] focus:bg-[var(--kartu)]"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        // Single cabang input - label sejajar input (row)
-                        <div className="flex items-center gap-2 p-3 bg-[var(--latar)] rounded-xl border border-[var(--garis)]">
-                          <label className="text-xs font-medium text-[var(--redup)] uppercase tracking-wide shrink-0">
-                            HPP di {activeTab}
-                          </label>
+                        {cabangEfektif ? (
                           <input
                             type="number"
                             min="0"
                             step="500"
                             inputMode="numeric"
                             placeholder="0"
-                            title="Kosong = 0 jika bahan sudah include"
+                            aria-label={`HPP ${menu.nama}`}
                             value={currentHPP || ''}
-                            onChange={(e) => handleBahanChange(menu.id!, activeTab, e.target.value)}
-                            className="flex-1 min-w-0 px-3 py-2 text-right font-bold text-sm rounded-lg border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] bg-[var(--kartu)] focus:bg-[var(--kartu)]"
+                            onChange={(e) => handleBahanChange(menu.id!, cabangEfektif, e.target.value)}
+                            className="w-[104px] sm:w-28 shrink-0 min-h-[44px] px-3 py-2 text-right font-semibold text-sm rounded-lg border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] bg-[var(--kartu)]"
                           />
-                          <span className="text-[10px] text-[var(--redup)] shrink-0 font-semibold">
-                            {marginPct}%
-                          </span>
+                        ) : null}
+                      </div>
+
+                      {/* Hanya bila ada >1 cabang dan tab "Semua": tiap cabang
+                          tetap perlu input sendiri, jadi ditampilkan ringkas
+                          dalam satu baris kecil di bawah nama (tanpa kotak
+                          dan tanpa label cabang yang panjang). */}
+                      {cabangEfektif === null && (
+                        <div className="mt-2 flex flex-wrap gap-2 pl-14">
+                          {cabangList.map((c) => (
+                            <label key={c} className="flex items-center gap-1.5">
+                              <span className="text-[10px] text-[var(--redup)] max-w-[72px] truncate" title={c}>
+                                {c}
+                              </span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="500"
+                                inputMode="numeric"
+                                placeholder="0"
+                                aria-label={`HPP ${menu.nama} ${c}`}
+                                value={perCabang[c] || ''}
+                                onChange={(e) => handleBahanChange(menu.id!, c, e.target.value)}
+                                className="w-20 min-h-[40px] px-2 py-1.5 text-right font-semibold text-xs rounded-lg border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] bg-[var(--kartu)]"
+                              />
+                            </label>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -460,18 +483,14 @@ export const PengaturanBiayaView: React.FC = () => {
         {/* Right Column: Operational Cost & Save */}
         <div className="space-y-4">
           {/* Operational Cost Card */}
-          <div className="bg-[var(--kartu)] rounded-3xl p-5 border border-[var(--garis)]/90 shadow-2xs space-y-3 sticky top-24">
-            <h3 className="font-bold text-sm text-[var(--teks)] flex items-center gap-2">
+          <div className="bg-[var(--kartu)] rounded-2xl p-5 border border-[var(--garis)]/90 shadow-2xs space-y-3 sticky top-24">
+            <h3 className="font-semibold text-sm text-[var(--teks)] flex items-center gap-2">
               <Calculator className="w-4 h-4 text-[var(--utama-teks)]" />
-              <span>Biaya Operasional Harian {activeTab !== 'Semua' ? `— ${activeTab}` : ''}</span>
+              <span>Biaya Operasional Harian</span>
             </h3>
-            <p className="text-xs text-[var(--redup)]">
-              Catat kebutuhan harian: <strong>Nama Barang/Kebutuhan</strong> +{' '}
-              <strong>Biaya</strong>. Contoh: Gas 3kg, Es batu, Air galon. Biaya boleh <strong>0</strong>.
-            </p>
 
             {/* Header kolom */}
-            <div className="flex items-center gap-2 text-[11px] font-bold text-[var(--redup)] uppercase tracking-wide">
+            <div className="flex items-center gap-2 text-[11px] font-semibold text-[var(--redup)] tracking-wide">
               <span className="flex-1 min-w-0">Nama Barang / Kebutuhan</span>
               <span className="w-24 text-right">Biaya (Rp)</span>
               <span className="w-6" />
@@ -481,7 +500,7 @@ export const PengaturanBiayaView: React.FC = () => {
             <div className="space-y-2">
               {rincian.length === 0 && (
                 <p className="text-xs text-[var(--redup)] italic">
-                  Belum ada data. Klik "Tambah Item" untuk memasukkan biaya operasional hari ini.
+                  Belum ada data.
                 </p>
               )}
 
@@ -503,7 +522,7 @@ export const PengaturanBiayaView: React.FC = () => {
                     title="Kosong = 0 jika biayanya sudah include"
                     value={item.biaya || ''}
                     onChange={(e) => handleRincianBiaya(idx, e.target.value)}
-                    className="w-24 px-2.5 py-2 text-right text-xs font-bold text-[var(--teks)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] bg-[var(--latar)] focus:bg-[var(--kartu)]"
+                    className="w-24 px-2.5 py-2 text-right text-xs font-semibold text-[var(--teks)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] bg-[var(--latar)] focus:bg-[var(--kartu)]"
                   />
                   <button
                     type="button"
@@ -520,7 +539,7 @@ export const PengaturanBiayaView: React.FC = () => {
             <button
               type="button"
               onClick={handleTambahRincian}
-              className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[var(--garis-kuat)] text-xs font-bold text-[var(--utama-teks)] hover:bg-[var(--utama-muda)]/70 transition flex items-center justify-center gap-1.5"
+              className="w-full py-2.5 px-3 rounded-xl border border-dashed border-[var(--garis-kuat)] text-xs font-semibold text-[var(--utama-teks)] hover:bg-[var(--utama-muda)]/70 transition flex items-center justify-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah Item</span>
@@ -528,25 +547,21 @@ export const PengaturanBiayaView: React.FC = () => {
 
             <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--latar)] border border-[var(--garis)]">
               <span className="text-xs font-semibold text-[var(--redup)]">Total Operasional / Hari</span>
-              <span className="text-sm font-extrabold text-[var(--teks)]">
+              <span className="text-sm font-semibold text-[var(--teks)]">
                 {formatRupiah(totalOperasional)}
               </span>
             </div>
 
-            <div className="p-3 rounded-2xl bg-[var(--utama-muda)]/70 border border-[var(--garis)] text-[11px] text-[var(--utama-teks)] space-y-1">
-              <div className="font-bold">Formula Laba Bersih:</div>
-              <div>Laba = Total Penjualan - (Total HPP + Total Biaya Operasional Harian)</div>
-            </div>
           </div>
 
           {/* Save Button */}
           <button
             type="submit"
             disabled={isSaving}
-            className="w-full py-3 px-4 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] active:scale-[0.98] text-white text-xs font-bold transition shadow-md shadow-[var(--utama)]/20 flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] active:scale-[0.98] text-white text-xs font-semibold transition shadow-md flex items-center justify-center gap-2"
           >
             <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Menyimpan...' : 'Simpan Perhitungan Biaya'}</span>
+            <span>{isSaving ? 'Menyimpan...' : 'Simpan'}</span>
           </button>
         </div>
       </form>

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   ArrowLeft,
+  Delete,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { PWAInstallButton } from '../common/PWAInstallButton';
@@ -24,7 +25,7 @@ const PIN_LENGTH = 6;
 export const LoginPage: React.FC = () => {
   const { login, getKasirList } = useAuth();
 
-  const [authMode, setAuthMode] = useState<'owner' | 'kasir'>('owner');
+  const [authMode, setAuthMode] = useState<'owner' | 'kasir'>('kasir');
 
   // Form Owner: username & password
   const [username, setUsername] = useState('');
@@ -72,7 +73,7 @@ export const LoginPage: React.FC = () => {
     e.preventDefault();
     setErrorMessage('');
     if (!username.trim() || !password) {
-      setErrorMessage('Harap isi username dan password.');
+      setErrorMessage('Isi username dan password.');
       return;
     }
 
@@ -97,7 +98,7 @@ export const LoginPage: React.FC = () => {
       setErrorMessage(
         res.message && res.message.includes('tidak ditemukan')
           ? res.message
-          : 'PIN salah. Silakan coba lagi.'
+          : 'PIN salah.'
       );
       setPin('');
     }
@@ -120,14 +121,34 @@ export const LoginPage: React.FC = () => {
     setErrorMessage('');
   };
 
+  // Begitu akun kasir dipilih, fokuskan input PIN supaya keyboard
+  // (fisik / virtual) langsung siap dipakai.
+  useEffect(() => {
+    if (selectedKasir) {
+      const t = setTimeout(() => pinInputRef.current?.focus(), 100);
+      return () => clearTimeout(t);
+    }
+  }, [selectedKasir]);
+
+  const tekanTombolPin = (digit: string) => {
+    if (isSubmitting) return;
+    handlePinChange(pin + digit);
+  };
+
+  const hapusDigitPin = () => {
+    if (isSubmitting) return;
+    setPin((prev) => prev.slice(0, -1));
+    setErrorMessage('');
+  };
+
   const tabCls = (aktif: boolean) =>
-    `py-2 rounded-md font-medium transition flex items-center justify-center gap-1.5 ${aktif
-      ? 'bg-[var(--kartu)] text-[var(--utama-teks)] shadow-xs'
+    `py-2.5 min-h-[44px] rounded-xl font-semibold transition flex items-center justify-center gap-1.5 ${aktif
+      ? 'bg-[var(--kartu)] text-[var(--utama-teks)] shadow-sm'
       : 'text-[var(--redup)] hover:text-[var(--teks)]'
     }`;
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-[var(--latar)] text-[var(--teks)] font-sans">
+    <div className="min-h-dvh flex flex-col justify-center items-center p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-[var(--latar)] text-[var(--teks)] font-sans">
       <div className="w-full max-w-md">
         {/* Header Branding dengan Logo Baru */}
         <div className="text-center mb-6">
@@ -142,23 +163,23 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Kartu Utama */}
-        <div className="bg-[var(--kartu)] rounded-xl p-6 sm:p-7 shadow-sm border border-[var(--garis)]">
+        <div className="bg-[var(--kartu)] rounded-2xl p-5 sm:p-7 shadow-md border border-[var(--garis)]">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-base font-semibold text-[var(--teks)]">
-              {authMode === 'owner' ? 'Masuk sebagai Owner' : 'Masuk sebagai Kasir'}
+              Masuk
             </h2>
             <PWAInstallButton />
           </div>
 
-          {/* Tab Pilihan Owner / Kasir */}
-          <div className="grid grid-cols-2 p-1 bg-[var(--latar)] rounded-lg mb-5 border border-[var(--garis)] text-xs">
-            <button type="button" onClick={() => switchMode('owner')} className={tabCls(authMode === 'owner')}>
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Owner</span>
-            </button>
+          {/* Tab Pilihan Owner / Kasir — Kasir duluan (default) */}
+          <div className="grid grid-cols-2 p-1 bg-[var(--latar)] rounded-2xl mb-5 border border-[var(--garis)] text-xs">
             <button type="button" onClick={() => switchMode('kasir')} className={tabCls(authMode === 'kasir')}>
-              <ShoppingCart className="w-3.5 h-3.5" />
+              <ShoppingCart className="w-4 h-4" />
               <span>Kasir</span>
+            </button>
+            <button type="button" onClick={() => switchMode('owner')} className={tabCls(authMode === 'owner')}>
+              <ShieldCheck className="w-4 h-4" />
+              <span>Owner</span>
             </button>
           </div>
 
@@ -184,8 +205,8 @@ export const LoginPage: React.FC = () => {
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="Masukkan username Anda"
-                    className="w-full pl-9 pr-3 py-2 text-sm bg-[var(--latar)]/50 border border-[var(--garis-kuat)] rounded-lg focus:outline-none focus:bg-[var(--kartu)] focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] transition"
+                    placeholder="Username"
+                    className="w-full min-h-[48px] pl-9 pr-3 py-3 text-sm bg-[var(--latar)]/50 border border-[var(--garis-kuat)] rounded-xl focus:outline-none focus:bg-[var(--kartu)] focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] transition"
                     autoComplete="username"
                   />
                 </div>
@@ -203,8 +224,8 @@ export const LoginPage: React.FC = () => {
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Masukkan password"
-                    className="w-full pl-9 pr-9 py-2 text-sm bg-[var(--latar)]/50 border border-[var(--garis-kuat)] rounded-lg focus:outline-none focus:bg-[var(--kartu)] focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] transition"
+                    placeholder="Password"
+                    className="w-full min-h-[48px] pl-9 pr-9 py-3 text-sm bg-[var(--latar)]/50 border border-[var(--garis-kuat)] rounded-xl focus:outline-none focus:bg-[var(--kartu)] focus:border-[var(--utama-teks)] focus:ring-1 focus:ring-[var(--utama-teks)] transition"
                     autoComplete="current-password"
                   />
                   <button
@@ -220,10 +241,10 @@ export const LoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 px-4 rounded-lg font-medium text-white bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] transition text-sm disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full min-h-[48px] py-3 px-4 rounded-xl font-semibold text-white bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] transition text-sm disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
               >
                 {isSubmitting ? <Spinner size="sm" /> : null}
-                {isSubmitting ? 'Memproses...' : 'Masuk sebagai Owner'}
+                {isSubmitting ? 'Memproses...' : 'Masuk'}
               </button>
             </form>
           ) : selectedKasir ? (
@@ -254,11 +275,17 @@ export const LoginPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-medium text-[var(--teks)] mb-1">
-                  PIN (6 digit)
+                  PIN
                 </label>
 
-                {/* Kotak input: 6 bulatan terisi sesuai jumlah digit yang diketik */}
-                <div className="relative rounded-lg border border-[var(--garis-kuat)] bg-[var(--latar)]/50 focus-within:border-[var(--utama-teks)] focus-within:ring-1 focus-within:ring-[var(--utama-teks)] transition">
+                {/* Kotak input: 6 bulatan terisi sesuai jumlah digit yang diketik.
+                    Ketuk untuk memakai keyboard HP/laptop. */}
+                <button
+                  type="button"
+                  onClick={() => pinInputRef.current?.focus()}
+                  aria-label="Masukkan PIN 6 digit"
+                  className="relative block w-full rounded-2xl border border-[var(--garis-kuat)] bg-[var(--latar)]/50 focus-within:border-[var(--utama-teks)] focus-within:ring-1 focus-within:ring-[var(--utama-teks)] transition cursor-text"
+                >
                   <input
                     ref={pinInputRef}
                     type="text"
@@ -282,7 +309,7 @@ export const LoginPage: React.FC = () => {
                       return (
                         <span
                           key={i}
-                          className={`w-4 h-4 rounded-full border-2 transition-all duration-150 ${terisi
+                          className={`w-4 h-4 rounded-full border-2 transition-colors duration-150 ${terisi
                             ? salah
                               ? 'bg-[var(--bahaya)] border-[var(--bahaya)] scale-110'
                               : 'bg-[var(--teks)] border-[var(--teks)] scale-110'
@@ -294,32 +321,79 @@ export const LoginPage: React.FC = () => {
                       );
                     })}
                   </div>
-                </div>
+                </button>
 
-                <p className="text-[11px] text-[var(--redup)] mt-1.5">
-                  {isSubmitting
-                    ? 'Memverifikasi PIN...'
-                    : 'Ketuk kotak lalu masukkan 6 digit PIN Anda.'}
-                </p>
+                {isSubmitting && (
+                  <p className="text-[11px] text-[var(--redup)] mt-1.5">Memverifikasi...</p>
+                )}
+
+                {/* Keypad angka di layar — selalu tampil supaya kasir di HP/tablet
+                    tidak bergantung pada keyboard virtual yang kadang tidak muncul.
+                    PIN terverifikasi otomatis begitu 6 digit terisi. */}
+                <div
+                  className="grid grid-cols-3 gap-2 mt-3"
+                  role="group"
+                  aria-label="Keypad PIN"
+                >
+                  {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => tekanTombolPin(d)}
+                      aria-label={`Angka ${d}`}
+                      className="min-h-[56px] rounded-2xl bg-[var(--kartu)] border border-[var(--garis)] text-lg font-semibold text-[var(--teks)] shadow-2xs transition active:scale-95 active:bg-[var(--utama-muda)] disabled:opacity-50"
+                    >
+                      {d}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => setPin('')}
+                    aria-label="Hapus semua digit PIN"
+                    className="min-h-[56px] rounded-2xl bg-[var(--kartu)] border border-[var(--garis)] text-xs font-semibold text-[var(--redup)] shadow-2xs transition active:scale-95 disabled:opacity-50"
+                  >
+                    Hapus
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => tekanTombolPin('0')}
+                    aria-label="Angka 0"
+                    className="min-h-[56px] rounded-2xl bg-[var(--kartu)] border border-[var(--garis)] text-lg font-semibold text-[var(--teks)] shadow-2xs transition active:scale-95 active:bg-[var(--utama-muda)] disabled:opacity-50"
+                  >
+                    0
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={hapusDigitPin}
+                    aria-label="Hapus satu digit"
+                    className="min-h-[56px] rounded-2xl bg-[var(--kartu)] border border-[var(--garis)] text-[var(--teks)] shadow-2xs transition active:scale-95 flex items-center justify-center disabled:opacity-50"
+                  >
+                    <Delete className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
             /* --- PILIH AKUN KASIR (daftar dari database) --- */
             <div>
               <p className="text-xs text-[var(--redup)] mb-3">
-                Pilih akun kasir Anda, lalu masukkan PIN 6 digit.
+                Pilih kasir.
               </p>
 
               {isLoadingKasir ? (
                 <div className="py-6 text-center text-xs text-[var(--redup)] flex items-center justify-center gap-2">
                   <span className="w-4 h-4 border-2 border-[var(--utama-teks)] border-t-transparent rounded-full animate-spin" />
-                  <span>Memuat daftar kasir...</span>
+                  <span>Memuat...</span>
                 </div>
               ) : kasirList.length === 0 ? (
                 <div className="py-6 text-center bg-[var(--latar)] rounded-lg border border-dashed border-[var(--garis-kuat)] p-4">
                   <p className="text-xs font-medium text-[var(--teks)]">Belum ada akun kasir</p>
                   <p className="text-[11px] text-[var(--redup)] mt-0.5">
-                    Minta Owner membuat akun lewat menu Profil &rarr; Kelola Kasir.
+                    Minta Owner membuat akun kasir.
                   </p>
                 </div>
               ) : (
@@ -329,7 +403,7 @@ export const LoginPage: React.FC = () => {
                       key={k.id ?? k.username}
                       type="button"
                       onClick={() => pilihKasir(k)}
-                      className="p-3 text-left rounded-lg border border-[var(--garis)] hover:bg-[var(--latar)] transition"
+                      className="p-3.5 min-h-[64px] text-left rounded-2xl border border-[var(--garis)] hover:bg-[var(--latar)] active:scale-[0.98] transition"
                     >
                       <div className="flex items-center gap-2">
                         <span className="w-7 h-7 rounded-full bg-[var(--utama-muda)] text-[var(--utama-teks)] flex items-center justify-center shrink-0">

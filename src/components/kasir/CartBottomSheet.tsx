@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ShoppingCart,
   ChevronUp,
@@ -16,6 +16,7 @@ import {
   Banknote,
   CreditCard,
   Check,
+  X,
   AlertCircle,
   Clock,
   FileText,
@@ -53,6 +54,9 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
 
   const [isOpen, setIsOpen] = useState(false);
   const [promos, setPromos] = useState<Promo[]>([]);
+  // Promo cukup dimuat sekali per sesi — sebelumnya setiap buka/tutup keranjang
+  // memicu query baru (dan bar "Memuat..." global).
+  const promosLoadedRef = useRef(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Modal for Order & Payment (Triggered by (Bayar) button)
@@ -64,10 +68,12 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
   const [metodePembayaran, setMetodePembayaran] = useState<'Tunai' | 'QRIS' | 'Transfer'>('Tunai');
   const [cashGiven, setCashGiven] = useState<number | ''>('');
 
-  // Load active promos
+  // Load active promos — sekali per sesi.
   useEffect(() => {
     async function fetchPromos() {
+      if (promosLoadedRef.current) return;
       const activePromo = await promoService.getActive(getFormattedDate(new Date()));
+      promosLoadedRef.current = true;
       setPromos(activePromo ? [activePromo] : []);
     }
     fetchPromos();
@@ -115,7 +121,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
     if (items.length === 0) return;
 
     if (metodePembayaran === 'Tunai' && typeof cashGiven === 'number' && cashGiven < total) {
-      showToast('Uang yang diterima kurang dari total belanja.', 'error');
+      showToast('Uang kurang dari total.', 'error');
       return;
     }
 
@@ -137,10 +143,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
       });
 
       if (res.success && res.transaksi) {
-        showToast(
-          `Pesanan ${tipePesanan} berhasil dibuat & otomatis masuk ke Pesanan!`,
-          'success'
-        );
+        showToast('Pesanan dibuat.', 'success');
         setIsCheckoutModalOpen(false);
         setIsOpen(false);
         setOrderCustomerName('');
@@ -176,7 +179,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
       <div
         className={`fixed inset-x-0 transition-all duration-300 ease-in-out max-w-2xl mx-auto ${
           isOpen
-            ? 'bottom-0 z-50 max-h-[88vh] flex flex-col bg-[var(--kartu)] rounded-t-3xl shadow-2xl border-t border-[var(--garis)]/90'
+            ? 'bottom-0 z-50 max-h-[88vh] flex flex-col bg-[var(--kartu)] rounded-t-2xl shadow-2xl border-t border-[var(--garis)]/90'
             : 'bottom-[74px] z-30 px-3 sm:px-4'
         }`}
       >
@@ -189,15 +192,15 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
             <div className="flex items-center gap-3">
               <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-[var(--kartu)] text-[var(--utama-teks)] shadow-md">
                 <ShoppingCart className="w-5 h-5" />
-                <span className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[var(--nav)] text-[10px] font-black text-[var(--nav-teks)] border-2 border-white">
+                <span className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-[var(--nav)] text-[10px] font-semibold text-[var(--nav-teks)] border-2 border-white">
                   {totalItemsCount}
                 </span>
               </div>
               <div>
-                <div className="text-[11px] font-bold text-white/80">
-                  {totalItemsCount} Item di Keranjang
+                <div className="text-[11px] font-semibold text-white/80">
+                  {totalItemsCount} item
                 </div>
-                <div className="text-sm sm:text-base font-black text-white">
+                <div className="text-sm sm:text-base font-semibold tabular-nums text-white">
                   {formatRupiah(total)}
                 </div>
               </div>
@@ -206,7 +209,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="px-3.5 py-1.5 rounded-xl bg-[var(--nav)] text-[var(--nav-teks)] text-xs font-black shadow-md flex items-center gap-1.5 hover:bg-[var(--nav)] active:scale-95"
+                className="px-3.5 py-2.5 min-h-[40px] rounded-xl bg-[var(--nav)] text-[var(--nav-teks)] text-xs font-semibold shadow-md flex items-center gap-1.5 hover:bg-[var(--nav)] active:scale-95"
               >
                 <span>Lihat Keranjang</span>
                 <ChevronUp className="w-4 h-4 text-[var(--aksen)]" />
@@ -220,12 +223,12 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
             <div className="p-4 pb-2 border-b border-[var(--garis)] flex flex-col items-center">
               <div
                 onClick={() => setIsOpen(false)}
-                className="w-12 h-1.5 rounded-full bg-[var(--garis-kuat)] cursor-pointer hover:bg-[var(--redup)] transition mb-3"
+                className="w-12 h-1.5 rounded-md bg-[var(--garis-kuat)] cursor-pointer hover:bg-[var(--redup)] transition mb-3"
               />
               <div className="w-full flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShoppingCart className="w-5 h-5 text-[var(--utama-teks)]" />
-                  <h3 className="font-extrabold text-[var(--teks)] text-base">
+                  <h3 className="font-semibold text-[var(--teks)] text-base">
                     Keranjang ({totalItemsCount} item)
                   </h3>
                 </div>
@@ -244,7 +247,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                 <button
                   type="button"
                   onClick={() => setTipePesanan('Makan Di Tempat')}
-                  className={`min-h-[40px] py-1.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 ${
+                  className={`min-h-[40px] py-1.5 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 active:scale-95 ${
                     tipePesanan === 'Makan Di Tempat'
                       ? 'bg-[var(--kartu)] text-[var(--teks)] shadow-xs'
                       : 'text-[var(--redup)] hover:text-[var(--teks)]'
@@ -259,23 +262,23 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                     setTipePesanan('Bungkus');
                     setOrderTableNo('');
                   }}
-                  className={`min-h-[40px] py-1.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-95 ${
+                  className={`min-h-[40px] py-1.5 px-3 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 active:scale-95 ${
                     tipePesanan === 'Bungkus'
                       ? 'bg-[var(--kartu)] text-[var(--teks)] shadow-xs'
                       : 'text-[var(--redup)] hover:text-[var(--teks)]'
                   }`}
                 >
                   <ShoppingBag className={`w-3.5 h-3.5 ${tipePesanan === 'Bungkus' ? 'text-[var(--utama-teks)]' : 'text-[var(--redup)]'}`} />
-                  <span>Bungkus (Takeaway)</span>
+                  <span>Bungkus</span>
                 </button>
               </div>
             </div>
 
             {/* Active Order Notice if editing active order */}
             {activeOrderInfo && (
-              <div className="bg-amber-50 px-4 py-2 border-b border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+              <div className="bg-[var(--aksen-muda)] px-4 py-2 border-b border-[var(--garis)] text-xs text-[var(--aksen-teks)] flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                  <Clock className="w-4 h-4 text-[var(--aksen-teks)] shrink-0" />
                   <span>
                     Pesanan Aktif: <strong>#{activeOrderInfo.nomor_pesanan}</strong> ({activeOrderInfo.nama_pelanggan})
                   </span>
@@ -283,9 +286,9 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                 <button
                   type="button"
                   onClick={cancelActiveOrderContext}
-                  className="text-[11px] font-bold text-amber-700 hover:text-amber-900 underline"
+                  className="text-[11px] font-semibold text-[var(--aksen-teks)] underline"
                 >
-                  Batal Tautkan
+                  Batal
                 </button>
               </div>
             )}
@@ -296,7 +299,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                 <div key={index} className="py-3 flex items-center justify-between gap-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="font-bold text-sm text-[var(--teks)] truncate">
+                      <span className="font-semibold text-sm text-[var(--teks)] truncate">
                         {item.nama}
                       </span>
                       {item.is_manual && (
@@ -318,16 +321,16 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                     <div className="flex items-center bg-[var(--latar)] rounded-xl p-0.5 border border-[var(--garis)]">
                       <button
                         onClick={() => updateQuantity(index, -1)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--teks)] hover:bg-[var(--kartu)] active:scale-95 transition"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--teks)] hover:bg-[var(--kartu)] active:scale-95 transition"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="w-7 text-center text-xs font-bold text-[var(--teks)]">
+                      <span className="w-8 text-center text-sm font-semibold text-[var(--teks)]">
                         {item.jumlah}
                       </span>
                       <button
                         onClick={() => updateQuantity(index, 1)}
-                        className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--teks)] hover:bg-[var(--kartu)] active:scale-95 transition"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-[var(--teks)] hover:bg-[var(--kartu)] active:scale-95 transition"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -335,7 +338,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
 
                     <button
                       onClick={() => removeItem(index)}
-                      className="p-2 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition"
+                      className="p-2.5 min-w-[40px] min-h-[40px] flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition"
                       title="Hapus item"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -381,7 +384,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
             )}
 
             {/* Price summary & Actions */}
-            <div className="p-4 bg-[var(--latar)] border-t border-[var(--garis)] space-y-3">
+            <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-[var(--latar)] border-t border-[var(--garis)] space-y-3">
               {/* Price summary */}
               <div className="space-y-1 text-xs pt-1">
                 <div className="flex justify-between text-[var(--redup)]">
@@ -394,9 +397,9 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                     <span>-{formatRupiah(discountAmount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-base font-extrabold text-[var(--teks)] pt-1 border-t border-[var(--garis)]">
+                <div className="flex justify-between text-base font-semibold text-[var(--teks)] pt-1 border-t border-[var(--garis)]">
                   <span>Total Bayar</span>
-                  <span className="text-[var(--utama-teks)]">{formatRupiah(total)}</span>
+                  <span className="text-[var(--utama-teks)] tabular-nums">{formatRupiah(total)}</span>
                 </div>
               </div>
 
@@ -405,7 +408,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="w-1/3 py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--kartu)] hover:bg-[var(--latar)] text-xs font-bold text-[var(--redup)] transition text-center shadow-2xs active:scale-95"
+                  className="w-1/3 py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--kartu)] hover:bg-[var(--latar)] text-xs font-semibold text-[var(--redup)] transition text-center shadow-2xs active:scale-95"
                 >
                   Kosongkan
                 </button>
@@ -413,7 +416,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                 <button
                   type="button"
                   onClick={handleOpenCheckoutModal}
-                  className="flex-1 py-3 px-4 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:scale-[0.98] text-sm font-black text-white transition shadow-sm shadow-[var(--utama-tua)]/20 flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-4 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:scale-[0.98] text-sm font-semibold text-white transition shadow-sm flex items-center justify-center gap-2"
                 >
                   <Banknote className="w-5 h-5 text-white" />
                   <span>(Bayar)</span>
@@ -430,7 +433,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
       {/* Modal Informasi Pesanan & Pembayaran (Muncul saat tombol (Bayar) ditekan) */}
       {isCheckoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-xs overflow-y-auto">
-          <div className="w-full max-w-md rounded-3xl bg-[var(--kartu)] shadow-2xl p-5 border border-[var(--garis)] animate-in fade-in zoom-in-95 my-auto max-h-[92vh] flex flex-col">
+          <div className="w-full max-w-md rounded-2xl bg-[var(--kartu)] shadow-2xl p-5 border border-[var(--garis)] animate-in fade-in my-auto max-h-[92vh] flex flex-col">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[var(--garis)] shrink-0">
               <div className="flex items-center gap-2">
@@ -438,20 +441,18 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <Banknote className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-black text-[var(--teks)] leading-tight">
+                  <h3 className="text-sm sm:text-base font-semibold text-[var(--teks)] leading-tight">
                     Detail Pesanan & Pembayaran
                   </h3>
-                  <p className="text-[11px] text-[var(--redup)]">
-                    Isi informasi pelanggan & metode pembayaran
-                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setIsCheckoutModalOpen(false)}
-                className="p-1 rounded-lg text-[var(--redup)] hover:text-[var(--redup)] hover:bg-[var(--latar)]"
+                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[var(--redup)] hover:text-[var(--redup)] hover:bg-[var(--latar)]"
+                aria-label="Tutup"
               >
-                ✕
+                <X className="w-5 h-5" />
               </button>
             </div>
 
@@ -459,11 +460,8 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
             <form onSubmit={handleProceedPayment} className="py-3 space-y-3.5 overflow-y-auto pr-1">
               {/* Pilihan: Makan Di Tempat atau Bungkus */}
               <div>
-                <label className="block text-xs font-bold text-[var(--teks)] mb-1.5 flex items-center justify-between">
-                  <span>Pilihan Penyajian</span>
-                  <span className="text-[11px] font-black text-[var(--utama-teks)]">
-                    {tipePesanan === 'Makan Di Tempat' ? 'Dine In (Makan Di Tempat)' : 'Takeaway (Bungkus)'}
-                  </span>
+                <label className="block text-xs font-semibold text-[var(--teks)] mb-1.5">
+                  Penyajian
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -485,8 +483,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                       <Utensils className="w-4 h-4" />
                     </div>
                     <div className="leading-tight min-w-0">
-                      <div className="text-xs font-black truncate">Makan Di Tempat</div>
-                      <div className="text-[10px] text-[var(--redup)] font-semibold truncate">Dine In (Meja)</div>
+                      <div className="text-xs font-semibold truncate">Makan Di Tempat</div>
                     </div>
                   </button>
 
@@ -512,8 +509,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                       <ShoppingBag className="w-4 h-4" />
                     </div>
                     <div className="leading-tight min-w-0">
-                      <div className="text-xs font-black truncate">Bungkus</div>
-                      <div className="text-[10px] text-[var(--redup)] font-semibold truncate">Takeaway / Bawa</div>
+                      <div className="text-xs font-semibold truncate">Bungkus</div>
                     </div>
                   </button>
                 </div>
@@ -521,19 +517,15 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
 
               {/* Nama Pelanggan */}
               <div>
-                <label className="block text-xs font-bold text-[var(--teks)] mb-1">
-                  Nama Pelanggan / Antrian <span className="text-rose-500">*</span>
+                <label className="block text-xs font-semibold text-[var(--teks)] mb-1">
+                  Nama Pelanggan <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={orderCustomerName}
                   onChange={(e) => setOrderCustomerName(e.target.value)}
-                  placeholder={
-                    tipePesanan === 'Makan Di Tempat'
-                      ? 'Contoh: Mas Budi / Antrian #04'
-                      : 'Contoh: Bpk. Joko (Bungkus) / Antrian #05'
-                  }
+                  placeholder="Nama pelanggan"
                   className="w-full px-3.5 py-2.5 text-sm font-semibold border border-[var(--garis)] rounded-xl focus:border-[var(--utama-teks)] focus:ring-2 focus:ring-[var(--utama-teks)]/20 outline-none"
                   autoFocus
                 />
@@ -543,26 +535,26 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
               {tipePesanan === 'Makan Di Tempat' ? (
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-xs font-bold text-[var(--teks)] mb-1">
-                      Nomor Meja <span className="text-[var(--redup)] font-normal">(Opsional)</span>
+                    <label className="block text-xs font-semibold text-[var(--teks)] mb-1">
+                      No. Meja
                     </label>
                     <input
                       type="text"
                       value={orderTableNo}
                       onChange={(e) => setOrderTableNo(e.target.value)}
-                      placeholder="Contoh: 04"
+                      placeholder=""
                       className="w-full px-3 py-2 text-sm border border-[var(--garis)] rounded-xl focus:border-[var(--utama-teks)] outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[var(--teks)] mb-1">
-                      Catatan <span className="text-[var(--redup)] font-normal">(Opsional)</span>
+                    <label className="block text-xs font-semibold text-[var(--teks)] mb-1">
+                      Catatan
                     </label>
                     <input
                       type="text"
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
-                      placeholder="Contoh: Sambal dipisah"
+                      placeholder=""
                       className="w-full px-3 py-2 text-sm border border-[var(--garis)] rounded-xl focus:border-[var(--utama-teks)] outline-none"
                     />
                   </div>
@@ -570,36 +562,32 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
               ) : (
                 <div className="space-y-2">
                   <div>
-                    <label className="block text-xs font-bold text-[var(--teks)] mb-1">
-                      Catatan Pesanan Bungkus <span className="text-[var(--redup)] font-normal">(Opsional)</span>
+                    <label className="block text-xs font-semibold text-[var(--teks)] mb-1">
+                      Catatan
                     </label>
                     <input
                       type="text"
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
-                      placeholder="Contoh: Kuah dipisah, sendok plastik 2, sambal banyak"
+                      placeholder=""
                       className="w-full px-3 py-2 text-sm border border-[var(--garis)] rounded-xl focus:border-[var(--utama-teks)] outline-none"
                     />
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center gap-2 text-[11px] text-amber-950">
-                    <ShoppingBag className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>Pesanan <strong>Bungkus (Takeaway)</strong> akan dikemas untuk dibawa pulang tanpa perlu nomor meja.</span>
                   </div>
                 </div>
               )}
 
               {/* Pilihan Metode Pembayaran */}
               <div>
-                <label className="block text-xs font-bold text-[var(--teks)] mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--teks)] mb-1.5">
                   Metode Pembayaran
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setMetodePembayaran('Tunai')}
-                    className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-xs font-bold border transition ${
+                    className={`flex flex-col items-center justify-center gap-1 min-h-[56px] py-2.5 px-2 rounded-xl text-xs font-semibold border transition ${
                       metodePembayaran === 'Tunai'
-                        ? 'border-[var(--utama-teks)] bg-[var(--utama-muda)] text-[var(--utama-teks)] shadow-2xs font-extrabold ring-1 ring-[var(--utama-teks)]'
+                        ? 'border-[var(--utama-teks)] bg-[var(--utama-muda)] text-[var(--utama-teks)] shadow-2xs font-semibold ring-1 ring-[var(--utama-teks)]'
                         : 'border-[var(--garis)] bg-[var(--kartu)] text-[var(--redup)] hover:bg-[var(--latar)]'
                     }`}
                   >
@@ -610,9 +598,9 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <button
                     type="button"
                     onClick={() => setMetodePembayaran('QRIS')}
-                    className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-xs font-bold border transition ${
+                    className={`flex flex-col items-center justify-center gap-1 min-h-[56px] py-2.5 px-2 rounded-xl text-xs font-semibold border transition ${
                       metodePembayaran === 'QRIS'
-                        ? 'border-[var(--utama-teks)] bg-[var(--utama-muda)] text-[var(--utama-teks)] shadow-2xs font-extrabold ring-1 ring-[var(--utama-teks)]'
+                        ? 'border-[var(--utama-teks)] bg-[var(--utama-muda)] text-[var(--utama-teks)] shadow-2xs font-semibold ring-1 ring-[var(--utama-teks)]'
                         : 'border-[var(--garis)] bg-[var(--kartu)] text-[var(--redup)] hover:bg-[var(--latar)]'
                     }`}
                   >
@@ -623,9 +611,9 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <button
                     type="button"
                     onClick={() => setMetodePembayaran('Transfer')}
-                    className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-xs font-bold border transition ${
+                    className={`flex flex-col items-center justify-center gap-1 min-h-[56px] py-2.5 px-2 rounded-xl text-xs font-semibold border transition ${
                       metodePembayaran === 'Transfer'
-                        ? 'border-[var(--utama-teks)] bg-[var(--utama-muda)] text-[var(--utama-teks)] shadow-2xs font-extrabold ring-1 ring-[var(--utama-teks)]'
+                        ? 'border-[var(--utama-teks)] bg-[var(--utama-muda)] text-[var(--utama-teks)] shadow-2xs font-semibold ring-1 ring-[var(--utama-teks)]'
                         : 'border-[var(--garis)] bg-[var(--kartu)] text-[var(--redup)] hover:bg-[var(--latar)]'
                     }`}
                   >
@@ -639,7 +627,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
               {metodePembayaran === 'Tunai' && (
                 <div className="bg-[var(--latar)] p-3.5 rounded-2xl border border-[var(--garis)] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[var(--teks)]">Uang Diterima:</span>
+                    <span className="text-xs font-semibold text-[var(--teks)]">Uang Diterima:</span>
                     <input
                       type="number"
                       value={cashGiven}
@@ -647,7 +635,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                         setCashGiven(e.target.value === '' ? '' : Number(e.target.value))
                       }
                       placeholder={String(total)}
-                      className="w-36 px-3 py-1.5 text-right text-sm font-extrabold text-[var(--teks)] border border-[var(--garis)] rounded-xl outline-none focus:border-[var(--utama-teks)] bg-[var(--kartu)]"
+                      className="w-36 px-3 py-1.5 text-right text-sm font-semibold text-[var(--teks)] border border-[var(--garis)] rounded-xl outline-none focus:border-[var(--utama-teks)] bg-[var(--kartu)]"
                     />
                   </div>
 
@@ -656,7 +644,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                     <button
                       type="button"
                       onClick={() => setCashGiven(total)}
-                      className="px-2.5 py-1 rounded-lg bg-[var(--kartu)] border border-[var(--garis)] text-[11px] font-bold text-[var(--teks)] hover:bg-[var(--latar)] whitespace-nowrap"
+                      className="px-3 py-2 min-h-[36px] rounded-lg bg-[var(--kartu)] border border-[var(--garis)] text-[11px] font-semibold text-[var(--teks)] hover:bg-[var(--latar)] whitespace-nowrap"
                     >
                       Uang Pas
                     </button>
@@ -665,7 +653,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                         key={i}
                         type="button"
                         onClick={() => setCashGiven(bill)}
-                        className="px-2.5 py-1 rounded-lg bg-[var(--utama-muda)] text-[11px] font-bold text-[var(--utama-teks)] hover:bg-[var(--utama-muda)] whitespace-nowrap border border-[var(--garis)]"
+                        className="px-3 py-2 min-h-[36px] rounded-lg bg-[var(--utama-muda)] text-[11px] font-semibold text-[var(--utama-teks)] hover:bg-[var(--utama-muda)] whitespace-nowrap border border-[var(--garis)]"
                       >
                         {formatRupiah(bill)}
                       </button>
@@ -676,7 +664,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <div className="flex items-center justify-between text-xs pt-2 border-t border-[var(--garis)]">
                     <span className="text-[var(--redup)] font-medium">Kembalian:</span>
                     <span
-                      className={`text-sm font-black ${
+                      className={`text-sm font-semibold ${
                         kembalian > 0 ? 'text-emerald-600' : 'text-[var(--teks)]'
                       }`}
                     >
@@ -692,12 +680,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <div className="w-11 h-11 rounded-xl bg-[var(--nav)] text-[var(--nav-teks)] flex items-center justify-center shrink-0">
                     <QrCode className="w-6 h-6" />
                   </div>
-                  <div className="text-xs">
-                    <div className="font-bold text-[var(--teks)]">QRIS Statis UMKM Siap</div>
-                    <p className="text-[var(--redup)] text-[11px]">
-                      Tunjukkan QR kepada pelanggan untuk nominal {formatRupiah(total)}.
-                    </p>
-                  </div>
+                  <p className="text-xs text-[var(--redup)]">Tunjukkan QR ke pelanggan.</p>
                 </div>
               )}
 
@@ -707,26 +690,18 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <div className="w-11 h-11 rounded-xl bg-[var(--utama)] text-white flex items-center justify-center shrink-0">
                     <CreditCard className="w-6 h-6" />
                   </div>
-                  <div className="text-xs">
-                    <div className="font-bold text-[var(--teks)]">Transfer Bank / E-Wallet</div>
-                    <p className="text-[var(--redup)] text-[11px]">
-                      Konfirmasi mutasi rekening untuk total {formatRupiah(total)}.
-                    </p>
-                  </div>
+                  <p className="text-xs text-[var(--redup)]">Cek mutasi rekening.</p>
                 </div>
               )}
 
               {/* Ringkasan Total Tagihan */}
               <div className="p-3 bg-[var(--latar)] rounded-2xl flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[var(--redup)] font-medium">Total Tagihan ({totalItemsCount} item)</span>
-                  <div className="text-base font-black text-[var(--teks)]">
+                  <span className="text-[var(--redup)] font-medium">Total</span>
+                  <div className="text-base font-semibold text-[var(--teks)]">
                     {formatRupiah(total)}
                   </div>
                 </div>
-                <span className="text-[11px] font-bold px-2 py-1 bg-[var(--kartu)] rounded-lg border border-[var(--garis)] text-[var(--teks)]">
-                  {metodePembayaran}
-                </span>
               </div>
 
               {/* Action Buttons: [ Batal ] & [ Lanjut ] */}
@@ -738,14 +713,14 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                       setIsCheckoutModalOpen(false);
                     }
                   }}
-                  className="py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-bold text-[var(--teks)] transition active:scale-95 text-center"
+                  className="py-3 px-3 rounded-2xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-semibold text-[var(--teks)] transition active:scale-95 text-center"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={isProcessing}
-                  className="py-3 px-4 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-xs sm:text-sm font-black text-white shadow-sm shadow-[var(--utama-tua)]/20 transition flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
+                  className="py-3 px-4 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-xs sm:text-sm font-semibold text-white shadow-sm transition flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
                 >
                   <Check className="w-4 h-4" />
                   <span>{isProcessing ? 'Memproses...' : 'Lanjut & Cetak Struk'}</span>
