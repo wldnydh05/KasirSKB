@@ -876,7 +876,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose }) =
           {activeTab === 'cabang' && isOwner && (
             <div className="space-y-4">
               <p className="text-xs text-[var(--redup)]">
-                Nama cabang yang diubah ikut berubah di kasir, menu, dan transaksi.
+                Nama baru berlaku di kasir, menu, dan transaksi.
               </p>
 
               {/* Form tambah cabang */}

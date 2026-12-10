@@ -590,6 +590,10 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
           >
             {formatRupiah(todayLabaRugi)}
           </div>
+          <div className="mt-1.5 text-[11px] text-[var(--redup)]">
+            {formatRupiah(todayPenjualan)} − HPP {formatRupiah(todayBahanBaku)} − Ops{' '}
+            {formatRupiah(todayOperasional)}
+          </div>
         </div>
       </div>
 

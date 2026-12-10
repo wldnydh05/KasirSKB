@@ -295,9 +295,16 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
   };
   const labelInterval = getLabelInterval();
 
-  // Active point is either hovered or explicitly clicked/selected
+  // Active point is either hovered or explicitly clicked/selected.
+  // Kalau belum ada yang dipilih, tampilkan hari terakhir supaya
+  // kartu detail di bawah grafik tidak kosong (hanya ikon).
   const activeIdx = hoveredIndex !== null ? hoveredIndex : selectedPointIndex;
-  const currentHovered = activeIdx !== null && activeIdx >= 0 && activeIdx < chartData.length ? chartData[activeIdx] : null;
+  const currentHovered =
+    activeIdx !== null && activeIdx >= 0 && activeIdx < chartData.length
+      ? chartData[activeIdx]
+      : chartData.length > 0
+        ? chartData[chartData.length - 1]
+        : null;
 
   const ptSales = activeIdx !== null ? salesPoints[activeIdx] : null;
   const ptProfit = activeIdx !== null ? profitPoints[activeIdx] : null;
@@ -311,7 +318,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
           <div className="flex items-center gap-2">
             <h3 className="text-base font-semibold text-[var(--teks)] tracking-tight flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-[var(--utama-teks)]" />
-              <span>Grafik Garis Penjualan & Laba</span>
+              <span>Penjualan &amp; Laba</span>
             </h3>
           </div>
         </div>
@@ -862,7 +869,11 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
       {/* 5. Tooltip Card / Detail Preview - Format: Omzet: Rp... Laba Kotor: Rp... Laba Bersih: Rp... */}
       <div className="p-3 sm:p-3.5 rounded-2xl bg-[var(--latar)] border border-[var(--garis)]/80">
         {currentHovered ? (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-xs">
+          <div>
+            <div className="text-[11px] font-semibold text-[var(--redup)] mb-2">
+              {currentHovered.label}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4 text-xs">
             <div className="flex items-center gap-2 p-2 bg-[var(--utama-muda)]/50 rounded-xl border border-[var(--garis)]">
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--utama)] shrink-0" />
               <div>
@@ -884,10 +895,12 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <span className={`font-semibold ${currentHovered.labaBersih >= 0 ? 'text-emerald-700' : 'text-[var(--bahaya-teks)]'}`}>{formatRupiah(currentHovered.labaBersih)}</span>
               </div>
             </div>
+            </div>
           </div>
         ) : (
           <div className="text-xs text-[var(--redup)] flex items-center justify-center gap-1.5 py-1">
             <Info className="w-3.5 h-3.5 text-[var(--utama-teks)]" />
+            <span>Belum ada data penjualan.</span>
           </div>
         )}
       </div>
@@ -908,7 +921,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <div className="min-w-0">
                   <h3 className="font-semibold text-[var(--teks)] text-sm">Rentang Tanggal</h3>
                   <p className="text-[11px] text-[var(--redup)] truncate">
-                    Pilih tanggal berapa sd berapa (maks 30 hari)
+                    Maks 30 hari
                   </p>
                 </div>
               </div>
@@ -923,17 +936,8 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
             </div>
 
             <div className="p-4 space-y-2.5">
-              {/* Petunjuk langkah: Dari dulu, lalu Sampai */}
               <p className="text-[11px] leading-relaxed text-[var(--redup)]">
-                Klik tanggal{' '}
-                <span className={`font-semibold ${activeField === 'start' ? 'text-[var(--utama-teks)] underline' : 'text-[var(--teks)]'}`}>
-                  Dari
-                </span>{' '}
-                lebih dulu pada kalender, lalu klik tanggal{' '}
-                <span className={`font-semibold ${activeField === 'end' ? 'text-[var(--utama-teks)] underline' : 'text-[var(--teks)]'}`}>
-                  Sampai
-                </span>
-                . Rentang saat ini:{' '}
+                Rentang saat ini:{' '}
                 <span className="font-semibold text-[var(--teks)]">{rangeDays} hari</span> (maks {RANGE_MAX_DAYS} hari).
               </p>
 

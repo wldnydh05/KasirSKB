@@ -646,9 +646,15 @@ export const PesananManagerView: React.FC<PesananManagerViewProps> = ({
                             {branchName}
                           </span>
                           {isPaid ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--utama-teks)] bg-[var(--utama-muda)] px-2.5 py-1 rounded-md truncate">
-                              <span className="truncate">{order.metode_pembayaran || 'Tunai'}</span>
-                            </span>
+                            <>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--utama-teks)] bg-[var(--utama-muda)] px-2.5 py-1 rounded-md truncate">
+                                <span className="truncate">{order.metode_pembayaran || 'Tunai'}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-md shrink-0">
+                                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                <span>Di Proses</span>
+                              </span>
+                            </>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-100/80 px-2.5 py-1 rounded-md shrink-0">
                               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
@@ -742,7 +748,7 @@ export const PesananManagerView: React.FC<PesananManagerViewProps> = ({
                                     isPaid ? 'bg-[var(--utama)]' : 'bg-[var(--aksen)] animate-pulse'
                                   }`}
                                 />
-                                {isPaid ? 'Diproses dapur' : 'Menunggu kasir'}
+                                {isPaid ? 'Di Proses' : 'Menunggu kasir'}
                               </span>
                             </div>
                           </div>

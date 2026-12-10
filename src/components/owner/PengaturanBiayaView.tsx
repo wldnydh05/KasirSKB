@@ -58,27 +58,42 @@ export const PengaturanBiayaView: React.FC = () => {
         }
         setBahanBakuInputs(inputs);
 
-        // Ambil biaya hari ini berdasarkan activeTab (single cabang)
+        // Ambil biaya hari ini berdasarkan activeTab.
+        // Kalau tab 'Semua', gabungkan rincian semua cabang supaya biaya
+        // operasional hari ini tetap terlihat (sebelumnya: "Belum ada data").
         const today = getFormattedDate(new Date());
-        let latestCost = null;
-
-        if (activeTab !== 'Semua') {
-          latestCost = await biayaService.getByDateAndCabang(today, activeTab);
-        }
-
-        if (latestCost) {
-          if (latestCost.rincian && latestCost.rincian.length > 0) {
-            setRincian(latestCost.rincian);
-            rincianKeyRef.current = latestCost.rincian.length;
-          } else {
-            const totalLama =
-              (latestCost.biaya_operasional || 0) + (latestCost.biaya_operasional_lainnya || 0);
-            setRincian(totalLama > 0 ? [{ nama: 'Biaya Operasional Harian', biaya: totalLama }] : []);
-            rincianKeyRef.current = totalLama > 0 ? 1 : 0;
+        if (activeTab === 'Semua') {
+          const allToday = await biayaService.getByDateRange(today, today);
+          const merged: BiayaRincianItem[] = [];
+          for (const b of allToday) {
+            if (b.rincian && b.rincian.length > 0) {
+              merged.push(...b.rincian);
+            } else {
+              const totalLama =
+                (b.biaya_operasional || 0) + (b.biaya_operasional_lainnya || 0);
+              if (totalLama > 0) {
+                merged.push({ nama: 'Biaya Operasional Harian', biaya: totalLama });
+              }
+            }
           }
+          setRincian(merged);
+          rincianKeyRef.current = merged.length;
         } else {
-          setRincian([]);
-          rincianKeyRef.current = 0;
+          const latestCost = await biayaService.getByDateAndCabang(today, activeTab);
+          if (latestCost) {
+            if (latestCost.rincian && latestCost.rincian.length > 0) {
+              setRincian(latestCost.rincian);
+              rincianKeyRef.current = latestCost.rincian.length;
+            } else {
+              const totalLama =
+                (latestCost.biaya_operasional || 0) + (latestCost.biaya_operasional_lainnya || 0);
+              setRincian(totalLama > 0 ? [{ nama: 'Biaya Operasional Harian', biaya: totalLama }] : []);
+              rincianKeyRef.current = totalLama > 0 ? 1 : 0;
+            }
+          } else {
+            setRincian([]);
+            rincianKeyRef.current = 0;
+          }
         }
       } finally {
         setIsLoading(false);
