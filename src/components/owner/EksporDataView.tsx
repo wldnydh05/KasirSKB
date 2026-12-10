@@ -159,7 +159,7 @@ export const EksporDataView: React.FC = () => {
 
   const handleExportCSV = () => {
     if (previewRows.length === 0) {
-      showToast('Tidak ada data transaksi pada rentang tanggal tersebut.', 'error');
+      showToast('Tidak ada data.', 'error');
       return;
     }
 
@@ -222,7 +222,7 @@ export const EksporDataView: React.FC = () => {
 
   const handleExportXLSX = () => {
     if (previewRows.length === 0) {
-      showToast('Tidak ada data transaksi pada rentang tanggal tersebut.', 'error');
+      showToast('Tidak ada data.', 'error');
       return;
     }
 
@@ -286,13 +286,10 @@ export const EksporDataView: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-xl font-extrabold text-[var(--teks)] tracking-tight flex items-center gap-2">
+          <h2 className="text-xl font-semibold text-[var(--teks)] tracking-tight flex items-center gap-2">
             <FileSpreadsheet className="w-6 h-6 text-[var(--utama-teks)]" />
             <span>Ekspor Data Transaksi</span>
           </h2>
-          <p className="text-xs text-[var(--redup)] mt-0.5">
-            Unduh laporan penjualan berformat CSV atau XLS untuk diolah di Excel, Google Sheets, atau dikirim via WhatsApp.
-          </p>
         </div>
 
         <div className="relative self-start sm:self-auto">
@@ -300,14 +297,14 @@ export const EksporDataView: React.FC = () => {
             type="button"
             onClick={() => setShowExportMenu(!showExportMenu)}
             disabled={previewRows.length === 0}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] text-white text-xs font-bold transition shadow-md shadow-[var(--utama)]/20 disabled:opacity-50"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] active:bg-[var(--utama)] text-white text-xs font-semibold transition shadow-md disabled:opacity-50"
           >
             <Download className="w-4 h-4" />
-            <span>Unduh Data ({previewRows.length} Baris)</span>
+            <span>Unduh Data</span>
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showExportMenu ? 'rotate-180' : ''}`} />
           </button>
           {showExportMenu && (
-            <div data-export-menu className="absolute bottom-full right-0 mb-2 z-10 animate-in fade-in-20 zoom-in-95">
+            <div data-export-menu className="absolute bottom-full right-0 mb-2 z-10 animate-in fade-in-20">
               <div className="bg-[var(--kartu)] rounded-2xl border border-[var(--garis)] shadow-lg overflow-hidden min-w-[180px]">
                 <button
                   type="button"
@@ -324,7 +321,7 @@ export const EksporDataView: React.FC = () => {
                   className="w-full px-4 py-2.5 text-left text-xs font-semibold text-[var(--teks)] hover:bg-[var(--latar)] transition flex items-center gap-2"
                 >
                   <File className="w-4 h-4 text-green-600" />
-                  <span>XLS (Excel 97-2003)</span>
+                  <span>XLS (Excel)</span>
                 </button>
               </div>
             </div>
@@ -333,30 +330,29 @@ export const EksporDataView: React.FC = () => {
       </div>
 
       {/* Date Range Picker & Filter Card */}
-      <div className="bg-[var(--kartu)] rounded-3xl p-5 border border-[var(--garis)]/90 shadow-2xs mb-5">
+      <div className="bg-[var(--kartu)] rounded-2xl p-5 border border-[var(--garis)]/90 shadow-2xs mb-5">
         {/* Cabang Filter Pills */}
         <div className="mb-4 pb-3 border-b border-[var(--garis)] flex items-center gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--teks)] mr-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--teks)] mr-1">
             <Store className="w-4 h-4 text-[var(--utama-teks)]" />
-            <span>Pilih Cabang:</span>
           </div>
           <button
             onClick={() => setSelectedCabangFilter('Semua')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
               selectedCabangFilter === 'Semua'
-                ? 'bg-[var(--utama)] text-white shadow-xs shadow-[var(--utama)]/20'
+                ? 'bg-[var(--utama)] text-white shadow-xs'
                 : 'bg-[var(--latar)] text-[var(--teks)] hover:bg-[var(--garis)]'
             }`}
           >
-            Semua Cabang (Gabungan)
+            Semua Cabang
           </button>
           {cabangList.map((c) => (
             <button
               key={c}
               onClick={() => setSelectedCabangFilter(c)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
                 selectedCabangFilter === c
-                  ? 'bg-[var(--utama)] text-white shadow-xs shadow-[var(--utama)]/20'
+                  ? 'bg-[var(--utama)] text-white shadow-xs'
                   : 'bg-[var(--latar)] text-[var(--teks)] hover:bg-[var(--garis)]'
               }`}
             >
@@ -365,9 +361,6 @@ export const EksporDataView: React.FC = () => {
           ))}
         </div>
 
-        <h3 className="font-bold text-xs text-[var(--teks)] uppercase tracking-wider mb-3">
-          Pilih Rentang Tanggal
-        </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
@@ -403,15 +396,15 @@ export const EksporDataView: React.FC = () => {
         <div className="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-[var(--garis)] text-center">
           <div className="p-2.5 rounded-2xl bg-[var(--latar)]">
             <div className="text-[11px] text-[var(--redup)]">Total Transaksi</div>
-            <div className="text-base font-extrabold text-[var(--teks)]">{totalTxCount}</div>
+            <div className="text-base font-semibold text-[var(--teks)]">{totalTxCount}</div>
           </div>
           <div className="p-2.5 rounded-2xl bg-[var(--latar)]">
-            <div className="text-[11px] text-[var(--redup)]">Item Terjual (Baris)</div>
-            <div className="text-base font-extrabold text-[var(--teks)]">{previewRows.length}</div>
+            <div className="text-[11px] text-[var(--redup)]">Item Terjual</div>
+            <div className="text-base font-semibold text-[var(--teks)]">{previewRows.length}</div>
           </div>
           <div className="p-2.5 rounded-2xl bg-[var(--utama-muda)]/60 border border-[var(--garis)]">
-            <div className="text-[11px] text-[var(--utama-teks)]">Total Penjualan ({selectedCabangFilter})</div>
-            <div className="text-base font-extrabold text-[var(--utama-teks)]">
+            <div className="text-[11px] text-[var(--utama-teks)]">Total Penjualan</div>
+            <div className="text-base font-semibold text-[var(--utama-teks)]">
               {formatRupiah(totalOmzet)}
             </div>
           </div>
@@ -419,25 +412,25 @@ export const EksporDataView: React.FC = () => {
       </div>
 
       {/* CSV Preview Table */}
-      <div className="bg-[var(--kartu)] rounded-3xl border border-[var(--garis)]/90 shadow-2xs overflow-hidden">
+      <div className="bg-[var(--kartu)] rounded-2xl border border-[var(--garis)]/90 shadow-2xs overflow-hidden">
         <div className="p-4 border-b border-[var(--garis)] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Eye className="w-4 h-4 text-[var(--redup)]" />
-            <h4 className="font-bold text-xs text-[var(--teks)] uppercase tracking-wider">
-              Preview Data CSV ({selectedCabangFilter} - Maks. 50 Baris)
+            <h4 className="font-semibold text-xs text-[var(--teks)]">
+              Preview Data (maks. 50 baris)
             </h4>
           </div>
-          <span className="text-xs text-[var(--redup)]">Format: UTF-8 Comma Delimited</span>
+          
         </div>
 
         {previewRows.length === 0 ? (
           <div className="text-center py-12 p-6 text-xs text-[var(--redup)]">
-            Tidak ada transaksi pada rentang tanggal dan cabang ini.
+            Tidak ada transaksi.
           </div>
         ) : (
           <div className="overflow-x-auto max-h-96">
             <table className="w-full text-left text-[11px]">
-              <thead className="bg-[var(--latar)] border-b border-[var(--garis)] font-mono text-[var(--redup)] uppercase sticky top-0">
+              <thead className="bg-[var(--latar)] border-b border-[var(--garis)] font-mono text-[var(--redup)] sticky top-0">
                 <tr>
                   <th className="py-2.5 px-3">Tanggal</th>
                   <th className="py-2.5 px-3">Waktu</th>
@@ -457,7 +450,7 @@ export const EksporDataView: React.FC = () => {
                     <td className="py-2 px-3 text-[var(--teks)]">{row.tanggal}</td>
                     <td className="py-2 px-3 text-[var(--redup)]">{row.waktu}</td>
                     <td className="py-2 px-3">
-                      <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-black ${
+                      <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                         !row.cabang || row.cabang === (cabangList[0] || '')
                           ? 'bg-amber-100 text-amber-900'
                           : 'bg-indigo-100 text-indigo-900'
@@ -465,13 +458,13 @@ export const EksporDataView: React.FC = () => {
                         {row.cabang || '—'}
                       </span>
                     </td>
-                    <td className="py-2 px-3 text-[var(--teks)] font-bold">#{row.id_transaksi}</td>
+                    <td className="py-2 px-3 text-[var(--teks)] font-semibold">#{row.id_transaksi}</td>
                     <td className="py-2 px-3 font-sans font-semibold text-[var(--teks)]">
                       {row.nama_item}
                     </td>
-                    <td className="py-2 px-3 text-center font-bold">{row.jumlah}</td>
+                    <td className="py-2 px-3 text-center font-semibold">{row.jumlah}</td>
                     <td className="py-2 px-3 text-right">{row.harga_satuan.toLocaleString()}</td>
-                    <td className="py-2 px-3 text-right font-bold text-[var(--teks)]">
+                    <td className="py-2 px-3 text-right font-semibold text-[var(--teks)]">
                       {row.subtotal.toLocaleString()}
                     </td>
                     <td className="py-2 px-3 font-sans text-[var(--redup)]">

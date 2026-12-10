@@ -34,14 +34,14 @@
   --tema-aksen: #f2b33d;
   --tema-radius: 16px;
   --tema-font: "DM Sans", system-ui, sans-serif;
-  --tema-latar: #f3f4ef;
-  --tema-panel: #ffffff;
+  --tema-latar: #f7f3ec;
+  --tema-panel: #fdfbf7;
   --tema-nav: var(--kartu);
   --tema-teks: #17201a;
 }
 
 [data-mode="gelap"] {
-  --latar: #0e1210; --kartu: #171c19; --teks: #e9eee9; --nav: #0b100d; --nav-teks: #fff;
+  --latar: #161513; --kartu: #1c1a18; --teks: #efe9de; --nav: #12110f; --nav-teks: #fff;
   /* --utama-tua TIDAK diubah: selalu jadi latar tombol/gradien dengan teks putih
      (hover:bg-[var(--utama-tua)]), jadi harus tetap gelap di mode gelap. */
   --utama-muda: color-mix(in srgb, var(--utama) 26%, var(--kartu));

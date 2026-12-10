@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   TrendingUp,
   Receipt,
@@ -12,7 +12,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Calendar,
-  Info,
   Building2,
   Store,
   CheckCircle2,
@@ -101,10 +100,17 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
 
   const [isLoadingChart, setIsLoadingChart] = useState(true);
 
+  // Data lama tetap tampil saat ganti filter/periode — hanya muat pertama
+  // yang menampilkan spinner layar penuh. Sebelumnya setiap ganti filter
+  // dashboard hilang dan muncul spinner, terasa seperti refresh.
+  const hasLoadedKpiRef = useRef(false);
+  const hasLoadedChartRef = useRef(false);
+
   // 1. Load Today's Real-time KPIs & Branch Breakdown
   useEffect(() => {
     async function loadTodayKpi() {
-      setIsLoadingKpi(true);
+      const firstLoad = !hasLoadedKpiRef.current;
+      if (firstLoad) setIsLoadingKpi(true);
       try {
         const todayStr = getFormattedDate(new Date());
         const rawTodayTx = await transaksiService.getByDateRange(todayStr, todayStr);
@@ -208,6 +214,7 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
       } catch (e) {
         console.error('Failed to load today KPI', e);
       } finally {
+        hasLoadedKpiRef.current = true;
         setIsLoadingKpi(false);
       }
     }
@@ -219,7 +226,8 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
   // 2. Load Line Chart Data based on Period, Month, or Custom Date Range, filtered by branch
   useEffect(() => {
     async function loadChartData() {
-      setIsLoadingChart(true);
+      const firstLoad = !hasLoadedChartRef.current;
+      if (firstLoad) setIsLoadingChart(true);
       try {
         const today = new Date();
 
@@ -439,6 +447,7 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
       } catch (err) {
         console.error('Failed to load line chart data:', err);
       } finally {
+        hasLoadedChartRef.current = true;
         setIsLoadingChart(false);
       }
     }
@@ -474,12 +483,9 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
       {/* Dashboard Top Header & Branch Switcher Bar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
         <div>
-          <h2 className="text-xl font-bold text-[var(--teks)]">
-            Dashboard Pemilik Usaha
+          <h2 className="text-xl font-semibold text-[var(--teks)]">
+            Dashboard
           </h2>
-          <p className="text-xs text-[var(--redup)] mt-0.5">
-            Laporan penjualan, grafik keuangan, dan komparasi performa antar cabang warung.
-          </p>
         </div>
 
         {/* Multi-Branch Filter Tabs Sederhana */}
@@ -516,26 +522,6 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
         </div>
       </div>
 
-      {/* Active Filter Notice Sederhana */}
-      <div className="flex items-center justify-between mb-4 bg-[var(--kartu)] px-3.5 py-2.5 rounded-lg border border-[var(--garis)] text-xs">
-        <div className="flex items-center gap-2 text-[var(--teks)]">
-          <span className="font-medium text-[var(--redup)]">Filter Aktif:</span>
-          <span className="px-2 py-0.5 rounded bg-[var(--utama-muda)] text-[var(--utama-teks)] font-semibold border border-[var(--garis)]">
-            {selectedCabangFilter === 'Semua' ? 'Semua Cabang (Data Gabungan)' : `Data ${selectedCabangFilter}`}
-          </span>
-        </div>
-
-        {selectedCabangFilter !== 'Semua' && (
-          <button
-            type="button"
-            onClick={() => setSelectedCabangFilter('Semua')}
-            className="text-xs font-semibold text-[var(--utama-teks)] hover:text-[var(--utama-teks)] hover:underline cursor-pointer"
-          >
-            ← Tampilkan Semua Cabang
-          </button>
-        )}
-      </div>
-
       {/* 3 KPI Cards - Sederhana & Jelas */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-5">
         {/* Card 1: Penjualan Hari Ini */}
@@ -548,12 +534,11 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[var(--teks)] tracking-tight">
+          <div className="text-2xl sm:text-3xl font-semibold text-[var(--teks)] tracking-tight">
             {formatRupiah(todayPenjualan)}
           </div>
           <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--redup)]">
             <span className="font-medium text-[var(--teks)]">{todayTransaksiCount} transaksi</span>
-            <span>({selectedCabangFilter === 'Semua' ? 'Semua Cabang' : selectedCabangFilter})</span>
           </div>
         </div>
 
@@ -567,8 +552,8 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
               <Receipt className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[var(--teks)] tracking-tight">
-            {todayTransaksiCount} <span className="text-base font-medium text-[var(--redup)]">Pesanan</span>
+          <div className="text-2xl sm:text-3xl font-semibold text-[var(--teks)] tracking-tight">
+            {todayTransaksiCount}
           </div>
           <div className="mt-1.5 text-xs text-[var(--redup)]">
             Rata-rata:{' '}
@@ -599,15 +584,11 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
             </div>
           </div>
           <div
-            className={`text-2xl sm:text-3xl font-bold tracking-tight ${
+            className={`text-2xl sm:text-3xl font-semibold tracking-tight ${
               todayLabaRugi >= 0 ? 'text-emerald-600' : 'text-red-600'
             }`}
           >
             {formatRupiah(todayLabaRugi)}
-          </div>
-          <div className="mt-1.5 text-[11px] text-[var(--redup)] flex items-center gap-1">
-            <Info className="w-3 h-3 text-[var(--redup)] shrink-0" />
-            <span>Omzet - (Biaya Bahan + Operasional)</span>
           </div>
         </div>
       </div>
@@ -646,7 +627,6 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
           <h4 className="font-semibold text-xs sm:text-sm text-[var(--teks)] group-hover:text-[var(--utama-teks)] transition">
             Menu Terlaris
           </h4>
-          <p className="text-[11px] text-[var(--redup)] mt-0.5">Top 10 menu terpopuler</p>
         </button>
 
         <button
@@ -659,7 +639,6 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
           <h4 className="font-semibold text-xs sm:text-sm text-[var(--teks)] group-hover:text-[var(--utama-teks)] transition">
             Pengaturan Biaya
           </h4>
-          <p className="text-[11px] text-[var(--redup)] mt-0.5">Bahan baku & operasional</p>
         </button>
 
         <button
@@ -672,7 +651,6 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
           <h4 className="font-semibold text-xs sm:text-sm text-[var(--teks)] group-hover:text-[var(--utama-teks)] transition">
             Ekspor CSV
           </h4>
-          <p className="text-[11px] text-[var(--redup)] mt-0.5">Download laporan transaksi</p>
         </button>
 
         <button
@@ -685,7 +663,6 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
           <h4 className="font-semibold text-xs sm:text-sm text-[var(--teks)] group-hover:text-[var(--utama-teks)] transition">
             Kelola Promo
           </h4>
-          <p className="text-[11px] text-[var(--redup)] mt-0.5">Diskon & voucher toko</p>
         </button>
       </div>
     </div>

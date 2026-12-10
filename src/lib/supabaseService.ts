@@ -16,6 +16,7 @@ import type {
   CartItem,
 } from '../types';
 import { globalLoading } from './globalLoading';
+import { menuTampilDiCabang } from '../utils/menuCabang';
 
 // ============================================
 // SUPABASE SERVICE LAYER
@@ -29,7 +30,10 @@ function assertSupabase() {
   }
 }
 
-// Wrapper to track global loading state for QUERY operations (triggers global loading bar)
+// Wrapper to track global loading state for QUERY operations (triggers global
+// loading bar only if slow — see lib/globalLoading.ts). Query latar yang
+// berjalan tanpa diminta pengguna (sinkronisasi cabang, promo, detail riwayat)
+// ditandai silent supaya tidak pernah memicu bar "Memuat...".
 async function withQueryLoading<T>(fn: () => Promise<T>): Promise<T> {
   globalLoading.startQuery();
   try {
@@ -40,6 +44,12 @@ async function withQueryLoading<T>(fn: () => Promise<T>): Promise<T> {
     globalLoading.stopQuery(false);
     throw error;
   }
+}
+
+// Query latar tanpa bar global sama sekali (dipakai untuk sinkronisasi cabang,
+// promo, dan detail per transaksi — semuanya berjalan di latar tanpa diminta).
+async function withSilentQuery<T>(fn: () => Promise<T>): Promise<T> {
+  return fn();
 }
 
 // Wrapper for MUTATION operations (does NOT trigger global loading bar)
@@ -198,18 +208,23 @@ export const menuService = {
   async getByCabang(cabang: string, includeDeleted = false): Promise<Menu[]> {
     return withQueryLoading(async () => {
       assertSupabase();
-      // Cabang is stored as text[] in Supabase, use contains
+      // JANGAN filter cabang di server dengan `cabang cs {nama}`:
+      // 1. Nama cabang berisi spasi ("Sukabirus Gang Demang") rapuh kalau
+      //    dikirim sebagai literal array tanpa quote.
+      // 2. Aturan cabang (menu tanpa cabang = belum ditetapkan, tidak
+      //    tampil) harus sama persis dengan yang dipakai KasirView.
+      // Jadi ambil semua menu lalu filter di klien dengan aturan yang sama
+      // seperti KasirView (lihat utils/menuCabang.ts). Jumlah menu warung
+      // kecil (puluhan), jadi ini aman dan hasilnya konsisten dengan
+      // halaman Produk.
       let query = supabase!.from('menus').select('*');
       if (!includeDeleted) {
         query = query.is('deleted_at', null);
       }
-      // Use contains for array overlap - menus where cabang array contains the cabang
-      // Supabase: cabang::text[] @> ARRAY['Cabang 1']
-      query = query.filter('cabang', 'cs', `{${cabang}}`);
       query = query.order('kategori', { ascending: true }).order('nama', { ascending: true });
       const { data, error } = await query;
       if (error) throw error;
-      return data || [];
+      return (data || []).filter((m) => menuTampilDiCabang(m, cabang));
     });
   },
 
@@ -397,7 +412,7 @@ export const transaksiService = {
 // ============================================
 export const detailTransaksiService = {
   async getByTransaksiId(transaksiId: number): Promise<DetailTransaksi[]> {
-    return withQueryLoading(async () => {
+    return withSilentQuery(async () => {
       assertSupabase();
       const { data, error } = await supabase!
         .from('detail_transaksi')
@@ -724,7 +739,7 @@ export const promoService = {
   },
 
   async getActive(date: string): Promise<Promo | null> {
-    return withQueryLoading(async () => {
+    return withSilentQuery(async () => {
       assertSupabase();
       const { data, error } = await supabase!
         .from('promo')
@@ -788,7 +803,7 @@ export const promoService = {
 // ============================================
 export const appConfigService = {
   async getCabangList(): Promise<string[]> {
-    return withQueryLoading(async () => {
+    return withSilentQuery(async () => {
       assertSupabase();
       const { data, error } = await supabase!
         .from('app_config')

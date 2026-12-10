@@ -309,17 +309,11 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[var(--garis)]">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="text-base font-bold text-[var(--teks)] tracking-tight flex items-center gap-2">
+            <h3 className="text-base font-semibold text-[var(--teks)] tracking-tight flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-[var(--utama-teks)]" />
               <span>Grafik Garis Penjualan & Laba</span>
             </h3>
-            <span className="text-xs font-medium px-2 py-0.5 rounded bg-[var(--latar)] text-[var(--teks)] border border-[var(--garis)]">
-              Line Chart
-            </span>
           </div>
-          <p className="text-xs text-[var(--redup)] mt-0.5">
-            Arahkan kursor atau ketuk titik bulatan pada grafik untuk melihat rincian nominal.
-          </p>
         </div>
 
         {/* 4 Period Chips: 7 Hari, 30 Hari, Berdasarkan Bulan, Rentang Tanggal */}
@@ -389,9 +383,9 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
       {/* 2. Sub-Filters: Per Bulan (Range Bulan - support cross-year, e.g. Jul 2026 - Jul 2027) */}
       {period === 'bulan' && (
         <div className="bg-[var(--utama-muda)]/70 border border-[var(--garis)]/80 rounded-2xl p-3 sm:p-3.5 space-y-2 w-full min-w-0 overflow-hidden animate-in fade-in">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--utama-teks)]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--utama-teks)]">
             <Calendar className="w-4 h-4 text-[var(--utama-teks)] shrink-0" />
-            <span>Pilih Rentang Bulan (maks 12 bulan):</span>
+            <span>Rentang Bulan (maks 12 bulan)</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full min-w-0">
             <div className="min-w-0 space-y-2">
@@ -400,7 +394,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <select
                   value={selectedMonth}
                   onChange={(e) => onMonthChange(Number(e.target.value))}
-                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-bold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
+                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-semibold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
                 >
                   {BULAN_NAMES.map((bName, idx) => (
                     <option key={idx + 1} value={idx + 1}>
@@ -411,7 +405,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <select
                   value={selectedYear}
                   onChange={(e) => onYearChange(Number(e.target.value))}
-                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-bold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
+                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-semibold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
                 >
                   {[2024, 2025, 2026, 2027].map((yr) => (
                     <option key={yr} value={yr}>
@@ -427,7 +421,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <select
                   value={selectedMonthEnd || selectedMonth}
                   onChange={(e) => onMonthEndChange(Number(e.target.value))}
-                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-bold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
+                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-semibold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
                 >
                   {BULAN_NAMES.map((bName, idx) => (
                     <option key={idx + 1} value={idx + 1}>
@@ -438,7 +432,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <select
                   value={selectedYearEnd}
                   onChange={(e) => onYearEndChange(Number(e.target.value))}
-                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-bold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
+                  className="min-h-[40px] px-2 py-1.5 text-[11px] sm:text-xs font-semibold bg-[var(--kartu)] rounded-xl border border-[var(--garis)] outline-none focus:border-[var(--utama-teks)] text-[var(--teks)] box-border"
                 >
                   {[2024, 2025, 2026, 2027].map((yr) => (
                     <option key={yr} value={yr}>
@@ -465,7 +459,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
               if (!newVal && !showGrossProfit && !showProfit) return;
               setShowSales(newVal);
             }}
-            className={`px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5 border transition active:scale-95 ${
+            className={`px-2.5 py-1 rounded-xl font-semibold flex items-center gap-1.5 border transition active:scale-95 ${
               showSales
                 ? 'bg-[var(--utama)]/10 text-[var(--utama-teks)] border-[var(--utama-teks)]/30 shadow-2xs'
                 : 'bg-[var(--latar)] text-[var(--redup)] border-[var(--garis)] opacity-60'
@@ -482,7 +476,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
               if (!newVal && !showSales && !showProfit) return;
               setShowGrossProfit(newVal);
             }}
-            className={`px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5 border transition active:scale-95 ${
+            className={`px-2.5 py-1 rounded-xl font-semibold flex items-center gap-1.5 border transition active:scale-95 ${
               showGrossProfit
                 ? 'bg-amber-50 text-amber-700 border-amber-200 shadow-2xs'
                 : 'bg-[var(--latar)] text-[var(--redup)] border-[var(--garis)] opacity-60'
@@ -499,13 +493,13 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
               if (!newVal && !showSales && !showGrossProfit) return;
               setShowProfit(newVal);
             }}
-            className={`px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5 border transition active:scale-95 ${
+            className={`px-2.5 py-1 rounded-xl font-semibold flex items-center gap-1.5 border transition active:scale-95 ${
               showProfit
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-2xs'
                 : 'bg-[var(--latar)] text-[var(--redup)] border-[var(--garis)] opacity-60'
             }`}
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span className="w-2.5 h-2.5 rounded-md bg-emerald-500" />
             <span className="text-emerald-700">Laba Bersih</span>
           </button>
         </div>
@@ -873,28 +867,27 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
               <span className="w-2.5 h-2.5 rounded-full bg-[var(--utama)] shrink-0" />
               <div>
                 <span className="text-[10px] font-semibold text-[var(--redup)] block">Omzet</span>
-                <span className="font-extrabold text-[var(--utama-teks)]">{formatRupiah(currentHovered.penjualan)}</span>
+                <span className="font-semibold text-[var(--utama-teks)]">{formatRupiah(currentHovered.penjualan)}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 p-2 bg-amber-50/50 rounded-xl border border-[var(--garis)]">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" />
               <div>
                 <span className="text-[10px] font-semibold text-[var(--redup)] block">Laba Kotor</span>
-                <span className={`font-extrabold ${currentHovered.labaKotor >= 0 ? 'text-amber-700' : 'text-rose-600'}`}>{formatRupiah(currentHovered.labaKotor)}</span>
+                <span className={`font-semibold ${currentHovered.labaKotor >= 0 ? 'text-amber-700' : 'text-rose-600'}`}>{formatRupiah(currentHovered.labaKotor)}</span>
               </div>
             </div>
             <div className="flex items-center gap-2 p-2 bg-emerald-50/70 rounded-xl border border-[var(--garis)]">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
               <div>
                 <span className="text-[10px] font-semibold text-[var(--redup)] block">Laba Bersih</span>
-                <span className={`font-extrabold ${currentHovered.labaBersih >= 0 ? 'text-emerald-700' : 'text-[var(--bahaya-teks)]'}`}>{formatRupiah(currentHovered.labaBersih)}</span>
+                <span className={`font-semibold ${currentHovered.labaBersih >= 0 ? 'text-emerald-700' : 'text-[var(--bahaya-teks)]'}`}>{formatRupiah(currentHovered.labaBersih)}</span>
               </div>
             </div>
           </div>
         ) : (
           <div className="text-xs text-[var(--redup)] flex items-center justify-center gap-1.5 py-1">
             <Info className="w-3.5 h-3.5 text-[var(--utama-teks)]" />
-            <span>Arahkan kursor atau ketuk titik bulatan grafik untuk melihat detail nominal.</span>
           </div>
         )}
       </div>
@@ -907,13 +900,13 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
             if (e.target === e.currentTarget) setShowRangePopup(false);
           }}
         >
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--kartu)] shadow-2xl border border-[var(--garis)] animate-in zoom-in-95 duration-150 max-h-[92vh] overflow-y-auto">
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--kartu)] shadow-2xl border border-[var(--garis)] animate-in duration-150 max-h-[92vh] overflow-y-auto">
             {/* Popup Header */}
             <div className="flex items-center justify-between p-4 bg-[var(--latar)] border-b border-[var(--garis)]">
               <div className="flex items-center gap-2 min-w-0">
                 <Calendar className="w-5 h-5 text-[var(--utama-teks)] shrink-0" />
                 <div className="min-w-0">
-                  <h3 className="font-bold text-[var(--teks)] text-sm">Rentang Tanggal</h3>
+                  <h3 className="font-semibold text-[var(--teks)] text-sm">Rentang Tanggal</h3>
                   <p className="text-[11px] text-[var(--redup)] truncate">
                     Pilih tanggal berapa sd berapa (maks 30 hari)
                   </p>
@@ -933,15 +926,15 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
               {/* Petunjuk langkah: Dari dulu, lalu Sampai */}
               <p className="text-[11px] leading-relaxed text-[var(--redup)]">
                 Klik tanggal{' '}
-                <span className={`font-bold ${activeField === 'start' ? 'text-[var(--utama-teks)] underline' : 'text-[var(--teks)]'}`}>
+                <span className={`font-semibold ${activeField === 'start' ? 'text-[var(--utama-teks)] underline' : 'text-[var(--teks)]'}`}>
                   Dari
                 </span>{' '}
                 lebih dulu pada kalender, lalu klik tanggal{' '}
-                <span className={`font-bold ${activeField === 'end' ? 'text-[var(--utama-teks)] underline' : 'text-[var(--teks)]'}`}>
+                <span className={`font-semibold ${activeField === 'end' ? 'text-[var(--utama-teks)] underline' : 'text-[var(--teks)]'}`}>
                   Sampai
                 </span>
                 . Rentang saat ini:{' '}
-                <span className="font-bold text-[var(--teks)]">{rangeDays} hari</span> (maks {RANGE_MAX_DAYS} hari).
+                <span className="font-semibold text-[var(--teks)]">{rangeDays} hari</span> (maks {RANGE_MAX_DAYS} hari).
               </p>
 
               {/* Ringkasan rentang terpilih — diklik untuk ganti field yang sedang dipilih */}
@@ -958,7 +951,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                   <div className="text-[10px] font-semibold text-[var(--redup)] mb-0.5">
                     Dari {activeField === 'start' && <span className="text-[var(--utama-teks)]">• sedang dipilih</span>}
                   </div>
-                  <div className="font-bold text-[var(--teks)] truncate">
+                  <div className="font-semibold text-[var(--teks)] truncate">
                     {draftStart
                       ? new Date(draftStart).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
                       : '—'}
@@ -976,7 +969,7 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                   <div className="text-[10px] font-semibold text-[var(--redup)] mb-0.5">
                     Sampai {activeField === 'end' && <span className="text-[var(--utama-teks)]">• sedang dipilih</span>}
                   </div>
-                  <div className="font-bold text-[var(--teks)] truncate">
+                  <div className="font-semibold text-[var(--teks)] truncate">
                     {draftEnd
                       ? new Date(draftEnd).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
                       : '—'}
@@ -998,14 +991,14 @@ export const LineChartOwner: React.FC<LineChartOwnerProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowRangePopup(false)}
-                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold bg-[var(--latar)] text-[var(--teks)] border border-[var(--garis)] hover:bg-[var(--garis)]/60 transition cursor-pointer"
+                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--latar)] text-[var(--teks)] border border-[var(--garis)] hover:bg-[var(--garis)]/60 transition cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="button"
                   onClick={applyRangePopup}
-                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold bg-[var(--utama)] text-white hover:opacity-90 transition cursor-pointer"
+                  className="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold bg-[var(--utama)] text-white hover:opacity-90 transition cursor-pointer"
                 >
                   Terapkan
                 </button>

@@ -93,7 +93,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ currentTab, onSelectTab, o
             {item.icon}
             {(item.hitung ?? 0) > 0 && (
               <span
-                className={`absolute -top-1 -right-2.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full text-[10px] font-bold text-white ${warnaBadge(item.warna)}`}
+                className={`absolute -top-1 -right-2.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-md text-[10px] font-semibold text-white ${warnaBadge(item.warna)}`}
               >
                 {item.hitung}
               </span>

@@ -8,6 +8,17 @@
   html, body {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
+    /* Cegah scroll horizontal di HP tanpa merusak position: sticky
+       (overflow-x: clip tidak membuat scroll container baru). */
+    overflow-x: clip;
+  }
+
+  /* iOS memperbesar layar saat fokus ke input berfont < 16px — di HP
+     paksa 16px supaya layar tidak meloncat saat kasir mengetik. */
+  @media (max-width: 768px) {
+    input, select, textarea {
+      font-size: 16px;
+    }
   }
 
   /* Custom scrollbar for horizontal categories & lists */

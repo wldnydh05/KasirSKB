@@ -3,16 +3,18 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Search,
   PlusCircle,
   Tag,
   CheckCircle,
-  ImageOff,
   Store,
+  RefreshCw,
 } from 'lucide-react';
 import { menuService, kategoriService } from '../../lib/supabaseService';
+import { menuTampilDiCabang } from '../../utils/menuCabang';
+import { MenuImage } from '../common/MenuImage';
 import type { Menu, Kategori, Transaksi, DetailTransaksi } from '../../types';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
@@ -36,6 +38,12 @@ export const KasirView: React.FC = () => {
   const [categories, setCategories] = useState<Kategori[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  // Loading lokal: tanpa ini, menus=[] di awal langsung menampilkan
+  // empty state "Tidak ada menu yang cocok" sebelum data selesai dimuat.
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  // Menu lama tetap tampil saat ganti cabang — skeleton hanya saat muat pertama.
+  const hasLoadedRef = useRef(false);
 
   // Custom price dialog (menu harga ketik-sendiri, mis. Bebek Rp13.000–20.000)
   const [customPriceMenu, setCustomPriceMenu] = useState<Menu | null>(null);
@@ -51,6 +59,9 @@ export const KasirView: React.FC = () => {
 
   // Load menu & categories from Supabase
   const loadData = async () => {
+    const firstLoad = !hasLoadedRef.current;
+    if (firstLoad) setIsLoading(true);
+    setLoadError(false);
     try {
       const [allCategories, allMenus] = await Promise.all([
         kategoriService.getAll(),
@@ -58,19 +69,22 @@ export const KasirView: React.FC = () => {
       ]);
       setCategories(allCategories);
 
-      // Filter by cabang
+      // Filter cabang dengan aturan bersama (utils/menuCabang.ts):
+      // menu hanya tampil di cabang yang ditetapkan owner; menu tanpa
+      // cabang (belum ditetapkan) tidak tampil. getByCabang sudah
+      // memfilter hal yang sama di service, ini pertahanan kedua kalau
+      // datanya berubah bentuk.
       const filteredMenus = allMenus.filter((m) => {
         if (m.deleted_at) return false;
-        // Hanya tampil di cabang yang memilikinya.
-        // Produk tanpa cabang ("-") dianggap berlaku untuk semua cabang.
-        const cabangArr = Array.isArray(m.cabang) ? m.cabang : [];
-        if (cabangArr.length === 0) return true;
-        const target = cabangAktif.toLowerCase();
-        return cabangArr.some((r) => String(r ?? '').toLowerCase() === target);
+        return menuTampilDiCabang(m, cabangAktif);
       });
       setMenus(filteredMenus);
     } catch (err) {
       console.error('Failed to load menu data:', err);
+      setLoadError(true);
+    } finally {
+      hasLoadedRef.current = true;
+      setIsLoading(false);
     }
   };
 
@@ -145,7 +159,7 @@ export const KasirView: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari menu makanan, minuman..."
+            placeholder="Cari menu"
             className="w-full pl-10 pr-3.5 py-2.5 rounded-2xl bg-[var(--kartu)] border border-[var(--garis)]/90 text-sm text-[var(--teks)] placeholder:text-[var(--redup)] focus:outline-none focus:ring-2 focus:ring-[var(--utama-teks)]/30 focus:border-[var(--utama-teks)] shadow-2xs"
           />
           {searchQuery && (
@@ -160,7 +174,7 @@ export const KasirView: React.FC = () => {
       </div>
 
       {/* Cabang aktif kasir — pengingat di cabang mana POS ini berjualan */}
-      <div className="flex items-center gap-1.5 mb-2 text-[11px] font-bold text-[var(--redup)]">
+      <div className="flex items-center gap-1.5 mb-2 text-[11px] font-semibold text-[var(--redup)]">
         <Store className="w-3.5 h-3.5" />
         <span>
           Menjual di:{' '}
@@ -178,9 +192,9 @@ export const KasirView: React.FC = () => {
             <button
               key={catName}
               onClick={() => setSelectedCategory(catName)}
-              className={`px-4 py-2 rounded-2xl text-xs font-bold transition whitespace-nowrap active:scale-95 ${
+              className={`px-4 py-2.5 min-h-[40px] rounded-2xl text-xs font-semibold transition whitespace-nowrap active:scale-95 ${
                 isSelected
-                  ? 'bg-[var(--utama)] text-white shadow-sm shadow-[var(--utama)]/20'
+                  ? 'bg-[var(--utama)] text-white shadow-sm'
                   : 'bg-[var(--kartu)] border border-[var(--garis)] text-[var(--redup)] hover:bg-[var(--latar)]'
               }`}
             >
@@ -191,17 +205,53 @@ export const KasirView: React.FC = () => {
       </div>
 
       {/* Menu Grid - 2 columns on mobile, 3-4 on larger screens (FR-K01, PRD 10.2) */}
-      {filteredMenus.length === 0 ? (
-        <div className="text-center py-12 bg-[var(--kartu)] rounded-3xl border border-dashed border-[var(--garis)] p-6">
+      {/* Skeleton saat loading: jangan tampilkan empty state sebelum data selesai dimuat. */}
+      {isLoading ? (
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"
+          aria-label="Memuat menu"
+        >
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div
+              key={i}
+              className="bg-[var(--kartu)] rounded-2xl sm:rounded-2xl p-2.5 sm:p-3 border border-[var(--garis)]/90"
+            >
+              <div className="w-full aspect-square rounded-xl sm:rounded-2xl bg-[var(--latar)] mb-2" />
+              <div className="h-3.5 w-3/4 rounded bg-[var(--latar)]" />
+              <div className="h-3.5 w-1/2 rounded bg-[var(--latar)] mt-2" />
+            </div>
+          ))}
+        </div>
+      ) : loadError ? (
+        <div className="text-center py-12 bg-[var(--kartu)] rounded-2xl border border-dashed border-[var(--garis)] p-6">
+          <p className="text-sm font-semibold text-[var(--teks)]">Gagal memuat menu</p>
+          <p className="text-xs text-[var(--redup)] mt-1">
+            Periksa koneksi, lalu coba lagi.
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            className="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--utama)] text-white text-xs font-semibold active:scale-95 transition min-h-[44px]"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Coba Lagi
+          </button>
+        </div>
+      ) : filteredMenus.length === 0 ? (
+        <div className="text-center py-12 bg-[var(--kartu)] rounded-2xl border border-dashed border-[var(--garis)] p-6">
           <p className="text-sm font-semibold text-[var(--teks)]">Tidak ada menu yang cocok</p>
           <p className="text-xs text-[var(--redup)] mt-1">
             {selectedCategory === 'Semua' && !searchQuery
-              ? `Tidak ada menu aktif untuk cabang ${cabangAktif}.`
-              : 'Coba ubah kata kunci pencarian atau pilih kategori lain.'}
+              ? 'Belum ada menu di cabang ini.'
+              : 'Coba kata kunci lain.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+        <>
+          <p className="text-[11px] font-semibold text-[var(--redup)] mb-2">
+            {filteredMenus.length} menu
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
           {filteredMenus.map((menu) => {
             const isTapped = recentlyTappedId === menu.id;
             // Count in cart
@@ -212,7 +262,7 @@ export const KasirView: React.FC = () => {
               <div
                 key={menu.id}
                 onClick={() => handleMenuTap(menu)}
-                className={`relative group bg-[var(--kartu)] rounded-2xl sm:rounded-3xl p-2.5 sm:p-3 border transition duration-150 cursor-pointer flex flex-col justify-between ${
+                className={`relative group bg-[var(--kartu)] rounded-2xl sm:rounded-2xl p-2.5 sm:p-3 border transition duration-150 cursor-pointer flex flex-col justify-between ${
                   !menu.aktif
                     ? 'opacity-50 grayscale border-[var(--garis)] pointer-events-none'
                     : isTapped
@@ -220,39 +270,29 @@ export const KasirView: React.FC = () => {
                     : 'border-[var(--garis)]/90 hover:border-[var(--garis-kuat)] hover:shadow-md'
                 }`}
               >
-                {/* Image 1:1 ratio */}
-                <div className="relative w-full aspect-square rounded-xl sm:rounded-2xl overflow-hidden bg-[var(--latar)] mb-2">
-                  {menu.gambar_url ? (
-                    <img
-                      src={menu.gambar_url}
-                      alt={menu.nama}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-[var(--latar)] text-[var(--redup)] p-2 text-center group-hover:bg-[var(--garis)]/60 transition">
-                      <ImageOff className="w-6 h-6 sm:w-7 sm:h-7 text-[var(--redup)] mb-1" />
-                      <span className="text-[10px] sm:text-[11px] font-bold text-[var(--redup)] leading-tight">
-                        Gambar tidak ada
-                      </span>
-                    </div>
-                  )}
+                {/* Image 1:1 ratio — placeholder rapi kalau belum ada foto */}
+                <div className="relative w-full aspect-square rounded-xl sm:rounded-2xl overflow-hidden mb-2">
+                  <MenuImage
+                    src={menu.gambar_url}
+                    nama={menu.nama}
+                    className="absolute inset-0 rounded-xl sm:rounded-2xl"
+                  />
 
                   {/* Category Pill Tag */}
-                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--kartu)]/90 backdrop-blur-xs text-[var(--teks)] shadow-2xs">
+                  <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--kartu)]/90 backdrop-blur-xs text-[var(--teks)] shadow-2xs">
                     {menu.kategori}
                   </span>
 
                   {/* Quantity In Cart Badge */}
                   {qtyInCart > 0 && (
-                    <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--utama)] text-white text-xs font-extrabold shadow-md border-2 border-white animate-in zoom-in-75">
+                    <span className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--utama)] text-white text-xs font-semibold shadow-md border-2 border-white animate-in">
                       {qtyInCart}
                     </span>
                   )}
 
                   {!menu.aktif && (
                     <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                      <span className="text-white text-xs font-bold uppercase tracking-wider bg-[var(--bahaya)] px-2.5 py-1 rounded-full">
+                      <span className="text-white text-xs font-semibold bg-[var(--bahaya)] px-2.5 py-1 rounded-md">
                         Habis
                       </span>
                     </div>
@@ -261,11 +301,11 @@ export const KasirView: React.FC = () => {
 
                 {/* Details */}
                 <div>
-                  <h3 className="font-bold text-xs sm:text-sm text-[var(--teks)] line-clamp-2 leading-tight">
+                  <h3 className="font-semibold text-xs sm:text-sm text-[var(--teks)] line-clamp-2 leading-tight">
                     {menu.nama}
                   </h3>
                   <div className="mt-1 flex items-center justify-between">
-                    <span className="text-xs sm:text-sm font-extrabold text-[var(--utama-teks)]">
+                    <span className="text-xs sm:text-sm font-semibold tabular-nums text-[var(--utama-teks)]">
                       {menu.harga_custom
                         ? menu.harga_range
                           ? `Rp${menu.harga_range}`
@@ -275,30 +315,31 @@ export const KasirView: React.FC = () => {
 
                     <button
                       type="button"
-                      className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl bg-[var(--utama-muda)] text-[var(--utama-teks)] group-hover:bg-[var(--utama)] group-hover:text-white flex items-center justify-center transition active:scale-90"
+                      aria-label={`Tambah ${menu.nama} ke keranjang`}
+                      className="w-9 h-9 sm:w-8 sm:h-8 shrink-0 rounded-xl bg-[var(--utama-muda)] text-[var(--utama-teks)] group-hover:bg-[var(--utama)] group-hover:text-white flex items-center justify-center transition active:scale-90"
                     >
-                      <PlusCircle className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                      <PlusCircle className="w-5 h-5 sm:w-4.5 sm:h-4.5" />
                     </button>
                   </div>
                 </div>
               </div>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
 
       {/* Dialog Harga Custom (Bebek: kasir ketik sendiri) */}
       {customPriceMenu && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-sm rounded-3xl bg-[var(--kartu)] shadow-2xl p-5 border border-[var(--garis)] animate-in zoom-in-95">
-            <h3 className="text-base font-black text-[var(--teks)]">{customPriceMenu.nama}</h3>
+          <div className="w-full max-w-sm rounded-2xl bg-[var(--kartu)] shadow-2xl p-5 border border-[var(--garis)] animate-in">
+            <h3 className="text-base font-semibold text-[var(--teks)]">{customPriceMenu.nama}</h3>
             <p className="text-xs text-[var(--redup)] mt-0.5 mb-4 leading-relaxed">
-              Masukkan harga menu ini
-              {customPriceMenu.harga_range ? ` — di menu asli Rp${customPriceMenu.harga_range}` : ''}.
+              Masukkan harga{customPriceMenu.harga_range ? ` (Rp${customPriceMenu.harga_range})` : ''}.
             </p>
 
             <div className="relative mb-4">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--redup)] pointer-events-none">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-[var(--redup)] pointer-events-none">
                 Rp
               </span>
               <input
@@ -307,11 +348,11 @@ export const KasirView: React.FC = () => {
                 inputMode="numeric"
                 value={customPriceInput}
                 onChange={(e) => setCustomPriceInput(e.target.value.replace(/\D/g, ''))}
-                placeholder="Contoh: 16000"
+                placeholder="16000"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleConfirmCustomPrice();
                 }}
-                className="w-full pl-9 pr-3 py-2.5 text-lg font-black text-[var(--teks)] bg-[var(--latar)] border border-[var(--garis-kuat)] rounded-xl outline-none focus:border-[var(--utama-teks)]"
+                className="w-full pl-9 pr-3 py-2.5 text-lg font-semibold text-[var(--teks)] bg-[var(--latar)] border border-[var(--garis-kuat)] rounded-xl outline-none focus:border-[var(--utama-teks)]"
               />
             </div>
 
@@ -319,14 +360,14 @@ export const KasirView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCustomPriceMenu(null)}
-                className="py-2.5 rounded-xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-bold text-[var(--teks)] transition active:scale-95"
+                className="py-2.5 rounded-xl border border-[var(--garis)] bg-[var(--latar)] hover:bg-[var(--garis)] text-xs font-semibold text-[var(--teks)] transition active:scale-95"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleConfirmCustomPrice}
-                className="py-2.5 rounded-xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-xs font-black text-white shadow-sm transition active:scale-95"
+                className="py-2.5 rounded-xl bg-[var(--utama)] hover:bg-[var(--utama-tua)] text-xs font-semibold text-white shadow-sm transition active:scale-95"
               >
                 Tambah ke Keranjang
               </button>

@@ -131,8 +131,14 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     let cancelled = false;
     let hasSynced = false;
+    // Rekonsiliasi tidak boleh jalan berulang: realtime bisa memicu berkali-kali,
+    // dan setiap jalannya dulu memicu query + bar global.
+    let inFlight = false;
+    let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 
     const reconcile = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         const dbList = await appConfigService.getCabangList();
 
@@ -184,6 +190,8 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       } catch (err) {
         console.warn('[Cabang] Rekonsiliasi daftar cabang gagal:', err);
+      } finally {
+        inFlight = false;
       }
     };
 
@@ -193,10 +201,13 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let realtimeChannel: any = null;
     import('../lib/supabaseService').then(({ realtimeService }) => {
       realtimeChannel = realtimeService.subscribeToCabangConfig(() => {
-        if (!cancelled) {
-          hasSynced = true;
-          void reconcile();
-        }
+        if (cancelled) return;
+        hasSynced = true;
+        // Debounce: perubahan config yang datang beruntun cukup memicu satu rekonsiliasi.
+        if (reconcileTimer) clearTimeout(reconcileTimer);
+        reconcileTimer = setTimeout(() => {
+          if (!cancelled) void reconcile();
+        }, 1000);
       });
     }).catch((e) => {
       console.warn('[Cabang] Realtime subscription failed:', e);
@@ -204,6 +215,7 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     return () => {
       cancelled = true;
+      if (reconcileTimer) clearTimeout(reconcileTimer);
       if (realtimeChannel) {
         const { realtimeService } = require('../lib/supabaseService');
         realtimeService.unsubscribe(realtimeChannel);
@@ -257,9 +269,15 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (shouldUpdate) {
           const updates: Partial<any> = {};
 
-          // Update cabang array if it's an array
+          // Update cabang array if it's an array — GANTI nama lama dengan
+          // nama baru (map), jangan dibuang: kalau dibuang, menu jadi
+          // "Belum ditetapkan" dan hilang dari Kasir. Inilah akar bug
+          // menu "Sukabirus" yang tidak ikut berubah saat cabang diganti
+          // nama menjadi "Sukabirus Gang Demang".
           if (cabangArr.length > 0) {
-            updates.cabang = cabangArr.filter((c: string) => c.toLowerCase() !== oldName.toLowerCase());
+            updates.cabang = cabangArr.map((c: string) =>
+              c.toLowerCase() === oldName.toLowerCase() ? clean : c
+            );
           }
           // Also update individual cabang string if present
           if (cabangStr && cabangStr.toLowerCase() === oldName.toLowerCase()) {
@@ -388,10 +406,13 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           // Menu yang NRLA punya cabang yg dihapus
           if (m.cabang.some((c: string) => c.toLowerCase() === cleanName.toLowerCase())) {
             if (m.cabang.length === 1 && !m.cabang.filter((c: string) => c.toLowerCase() !== cleanName.toLowerCase()).length) {
-              // Menu hanya Punya cabang yg dihapus → JADIKAN NETRAL (kosong array)
+              // Menu hanya punya cabang yang dihapus → cabangnya jadi kosong,
+              // artinya "Belum ditetapkan": menu tidak tampil di Kasir sampai
+              // owner menetapkan cabang baru. Status ini terlihat jelas di
+              // halaman Produk (chip "Belum ditetapkan") dan di Edit Menu.
               menusToUpdate.push({
                 id: m.id!,
-                updates: { cabang: [] } // kosong = netral = bisa dipakai semua cabang
+                updates: { cabang: [] }
               });
             } else {
               // Menu ada di cabang lain → Hapus cabang yg dihapus dari array
@@ -442,7 +463,7 @@ export const CabangProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // 2. UPDATE LOCALSTORAGE yang global
       persistList(sisa);
 
-      return { success: true, message: `Cabang "${name}" berhasil dihapus I` };
+      return { success: true, message: `Cabang "${name}" berhasil dihapus.` };
     } catch (err) {
       console.error('Delete cabang error:', err);
       return { success: false, message: 'Gagal menghapus cabang.' };

@@ -67,7 +67,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const match = bcrypt.compareSync(password, foundUser.password_hash);
       if (!match) {
-        return { success: false, message: 'Password salah. Silakan coba lagi.' };
+        return { success: false, message: 'Password salah.' };
       }
 
       setUser(foundUser);
@@ -99,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const existing = await userService.getByUsername(cleanUsername);
       if (existing) {
-        return { success: false, message: `Username "${cleanUsername}" sudah digunakan. Silakan pilih username lain.` };
+        return { success: false, message: 'Username sudah dipakai.' };
       }
 
       const passwordHash = bcrypt.hashSync(data.password, 10);
@@ -131,7 +131,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     cabang: string;
   }): Promise<{ success: boolean; message?: string }> => {
     if (user?.role !== 'owner') {
-      return { success: false, message: 'Hanya Pemilik Usaha (Owner) yang memiliki wewenang membuat akun kasir.' };
+      return { success: false, message: 'Hanya Owner yang bisa membuat akun kasir.' };
     }
 
     try {
@@ -303,7 +303,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (updated) {
         setUser(updated);
       }
-      return { success: true, message: 'Username berhasil diubah!' };
+      return { success: true, message: 'Username berhasil diubah' };
     } catch (err) {
       console.error('Change username error:', err);
       return { success: false, message: 'Gagal mengubah username.' };
@@ -331,7 +331,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (updated) {
         setUser(updated);
       }
-      return { success: true, message: 'Password berhasil diubah!' };
+      return { success: true, message: 'Password berhasil diubah' };
     } catch (err) {
       console.error('Change password error:', err);
       return { success: false, message: 'Gagal mengubah password.' };
