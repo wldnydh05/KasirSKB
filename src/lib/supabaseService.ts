@@ -805,6 +805,16 @@ export const appConfigService = {
   async getCabangList(): Promise<string[]> {
     return withSilentQuery(async () => {
       assertSupabase();
+      // Sumber utama: tabel master `cabang` (migrasi 004).
+      // Bila tabel belum dibuat di Supabase, jatuh ke app_config lama.
+      const { data: cabangRows, error: cabangError } = await supabase!
+        .from('cabang')
+        .select('nama')
+        .eq('aktif', true)
+        .order('id');
+      if (!cabangError && cabangRows && cabangRows.length > 0) {
+        return cabangRows.map((r: { nama: string }) => r.nama);
+      }
       const { data, error } = await supabase!
         .from('app_config')
         .select('value')
@@ -829,6 +839,26 @@ export const appConfigService = {
           updated_at: new Date().toISOString(),
         });
       if (error) throw error;
+      // Sinkronkan ke tabel master `cabang` bila sudah ada (migrasi 004).
+      // Kegagalan di sini tidak menggagalkan penyimpanan daftar cabang.
+      try {
+        const rows = cabangList.map((nama) => ({
+          nama,
+          aktif: true,
+          updated_at: new Date().toISOString(),
+        }));
+        const { error: upsertError } = await supabase!
+          .from('cabang')
+          .upsert(rows, { onConflict: 'nama' });
+        if (!upsertError) {
+          await supabase!
+            .from('cabang')
+            .update({ aktif: false, updated_at: new Date().toISOString() })
+            .not('nama', 'in', `(${cabangList.map((n) => `"${n.replace(/"/g, '')}"`).join(',')})`);
+        }
+      } catch {
+        // tabel cabang belum dibuat — abaikan, app_config tetap jadi sumber
+      }
     });
   },
 };

@@ -11,6 +11,16 @@ export interface CabangInfo {
   alamat?: string;
 }
 
+/** Baris tabel master `cabang` di Supabase (migrasi 004). */
+export interface Cabang {
+  id?: number;
+  nama: string;
+  alamat?: string | null;
+  aktif?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface User {
   id?: number;
   username: string;
