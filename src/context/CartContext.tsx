@@ -13,7 +13,7 @@ import {
   getFormattedDate,
   getFormattedTime,
 } from '../lib/supabaseService';
-import type { CartItem, Menu, Promo, Transaksi, DetailTransaksi, PesananAktif } from '../types';
+import type { CartItem, Menu, Transaksi, DetailTransaksi, PesananAktif } from '../types';
 
 interface ActiveOrderInfo {
   id: number;
@@ -45,10 +45,7 @@ interface CartContextType {
   updateQuantity: (index: number, delta: number) => void;
   removeItem: (index: number) => void;
   clearCart: () => void;
-  appliedPromo: Promo | null;
-  setAppliedPromo: (promo: Promo | null) => void;
   subtotal: number;
-  discountAmount: number;
   total: number;
   totalItemsCount: number;
   activeOrderInfo: ActiveOrderInfo | null;
@@ -96,7 +93,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
-  const [appliedPromo, setAppliedPromo] = useState<Promo | null>(null);
 
   // Sync cart to local storage temporer
   useEffect(() => {
@@ -188,7 +184,6 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = () => {
     setItems([]);
-    setAppliedPromo(null);
     setActiveOrderInfo(null);
     localStorage.removeItem(CART_STORAGE_KEY);
     localStorage.removeItem(ACTIVE_ORDER_STORAGE_KEY);
@@ -201,16 +196,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
 
-  let discountAmount = 0;
-  if (appliedPromo && subtotal > 0) {
-    if (appliedPromo.tipe === 'persen') {
-      discountAmount = Math.round((subtotal * appliedPromo.nilai) / 100);
-    } else {
-      discountAmount = Math.min(subtotal, appliedPromo.nilai);
-    }
-  }
-
-  const total = Math.max(0, subtotal - discountAmount);
+  const total = subtotal;
   const totalItemsCount = items.reduce((sum, item) => sum + item.jumlah, 0);
 
   // Save as Pending / Active Order (Belum Selesai Transaksinya)
@@ -498,10 +484,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateQuantity,
         removeItem,
         clearCart,
-        appliedPromo,
-        setAppliedPromo,
         subtotal,
-        discountAmount,
         total,
         totalItemsCount,
         activeOrderInfo,

@@ -16,7 +16,6 @@ import {
   Store,
   CheckCircle2,
   PieChart,
-  Tag,
 } from 'lucide-react';
 import {
   transaksiService,
@@ -657,17 +656,6 @@ export const DashboardOwnerView: React.FC<DashboardOwnerViewProps> = ({ onNaviga
           </h4>
         </button>
 
-        <button
-          onClick={() => onNavigate('biaya')}
-          className="p-4 rounded-xl bg-[var(--kartu)] border border-[var(--garis)] hover:border-[var(--garis-kuat)] hover:shadow-xs transition text-left group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center mb-2">
-            <Tag className="w-4 h-4" />
-          </div>
-          <h4 className="font-semibold text-xs sm:text-sm text-[var(--teks)] group-hover:text-[var(--utama-teks)] transition">
-            Kelola Promo
-          </h4>
-        </button>
       </div>
     </div>
   );

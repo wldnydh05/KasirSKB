@@ -8,7 +8,7 @@
 //   selesai sebelum bar sempat tampil, jadi pindah halaman tidak berkedip.
 // - Tidak ada lagi pemberitahuan "berhasil dimuat" setiap selesai query —
 //   pil sukses itulah yang membuat halaman terasa refresh terus.
-// - Query latar (sinkronisasi cabang, promo, detail riwayat) bisa ditandai
+// - Query latar (sinkronisasi cabang, detail riwayat) bisa ditandai
 //   silent supaya tidak pernah memicu bar sama sekali.
 
 type Listener = (loading: boolean, success?: boolean) => void;

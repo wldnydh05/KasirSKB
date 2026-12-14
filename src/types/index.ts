@@ -117,17 +117,6 @@ export interface Biaya {
   created_at: string;
 }
 
-export interface Promo {
-  id?: number;
-  nama: string;
-  tipe: 'nominal' | 'persen';
-  nilai: number;
-  tanggal_mulai: string;
-  tanggal_selesai: string;
-  aktif: boolean;
-  created_at: string;
-}
-
 export interface Kategori {
   id?: number;
   nama: string;

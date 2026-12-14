@@ -11,7 +11,6 @@ import {
   Trash2,
   Plus,
   Minus,
-  Tag,
   QrCode,
   Banknote,
   CreditCard,
@@ -25,8 +24,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useToast } from '../../context/ToastContext';
-import { promoService, getFormattedDate } from '../../lib/supabaseService';
-import type { Promo, Transaksi, DetailTransaksi } from '../../types';
+import type { Transaksi, DetailTransaksi } from '../../types';
 import { formatRupiah } from '../../utils/formatters';
 
 interface CartBottomSheetProps {
@@ -39,10 +37,7 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
     updateQuantity,
     removeItem,
     clearCart,
-    appliedPromo,
-    setAppliedPromo,
     subtotal,
-    discountAmount,
     total,
     totalItemsCount,
     activeOrderInfo,
@@ -53,10 +48,6 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
   const { showToast } = useToast();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [promos, setPromos] = useState<Promo[]>([]);
-  // Promo cukup dimuat sekali per sesi — sebelumnya setiap buka/tutup keranjang
-  // memicu query baru (dan bar "Memuat..." global).
-  const promosLoadedRef = useRef(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
   // Modal for Order & Payment (Triggered by (Bayar) button)
@@ -67,17 +58,6 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
   const [orderNotes, setOrderNotes] = useState('');
   const [metodePembayaran, setMetodePembayaran] = useState<'Tunai' | 'QRIS' | 'Transfer'>('Tunai');
   const [cashGiven, setCashGiven] = useState<number | ''>('');
-
-  // Load active promos — sekali per sesi.
-  useEffect(() => {
-    async function fetchPromos() {
-      if (promosLoadedRef.current) return;
-      const activePromo = await promoService.getActive(getFormattedDate(new Date()));
-      promosLoadedRef.current = true;
-      setPromos(activePromo ? [activePromo] : []);
-    }
-    fetchPromos();
-  }, [isOpen]);
 
   // If no items in cart, collapse sheet
   useEffect(() => {
@@ -348,41 +328,6 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
               ))}
             </div>
 
-            {/* Promo Selector */}
-            {promos.length > 0 && (
-              <div className="px-4 py-2 bg-[var(--utama-muda)]/50 border-t border-b border-[var(--garis)]/60 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs text-[var(--utama-teks)]">
-                  <Tag className="w-3.5 h-3.5 text-[var(--utama-teks)]" />
-                  <span>Promo:</span>
-                </div>
-                <div className="flex items-center gap-1.5 overflow-x-auto">
-                  <button
-                    onClick={() => setAppliedPromo(null)}
-                    className={`px-2 py-1 rounded-lg text-xs font-medium transition ${
-                      !appliedPromo
-                        ? 'bg-[var(--garis)] text-[var(--teks)]'
-                        : 'bg-[var(--kartu)] border border-[var(--garis)] text-[var(--redup)]'
-                    }`}
-                  >
-                    Tanpa Promo
-                  </button>
-                  {promos.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setAppliedPromo(p)}
-                      className={`px-2 py-1 rounded-lg text-xs font-medium transition whitespace-nowrap ${
-                        appliedPromo?.id === p.id
-                          ? 'bg-[var(--utama)] text-white shadow-xs'
-                          : 'bg-[var(--kartu)] border border-[var(--garis)] text-[var(--utama-teks)] hover:bg-[var(--utama-muda)]'
-                      }`}
-                    >
-                      {p.nama}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Price summary & Actions */}
             <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-[var(--latar)] border-t border-[var(--garis)] space-y-3">
               {/* Price summary */}
@@ -391,12 +336,6 @@ export const CartBottomSheet: React.FC<CartBottomSheetProps> = ({ onTransactionS
                   <span>Subtotal</span>
                   <span>{formatRupiah(subtotal)}</span>
                 </div>
-                {discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-600 font-semibold">
-                    <span>Diskon Promo</span>
-                    <span>-{formatRupiah(discountAmount)}</span>
-                  </div>
-                )}
                 <div className="flex justify-between text-base font-semibold text-[var(--teks)] pt-1 border-t border-[var(--garis)]">
                   <span>Total Bayar</span>
                   <span className="text-[var(--utama-teks)] tabular-nums">{formatRupiah(total)}</span>
