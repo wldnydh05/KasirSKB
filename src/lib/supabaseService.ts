@@ -10,7 +10,6 @@ import type {
   Transaksi,
   DetailTransaksi,
   Biaya,
-  Promo,
   Kategori,
   PesananAktif,
   CartItem,
@@ -32,7 +31,7 @@ function assertSupabase() {
 
 // Wrapper to track global loading state for QUERY operations (triggers global
 // loading bar only if slow — see lib/globalLoading.ts). Query latar yang
-// berjalan tanpa diminta pengguna (sinkronisasi cabang, promo, detail riwayat)
+// berjalan tanpa diminta pengguna (sinkronisasi cabang, detail riwayat)
 // ditandai silent supaya tidak pernah memicu bar "Memuat...".
 async function withQueryLoading<T>(fn: () => Promise<T>): Promise<T> {
   globalLoading.startQuery();
@@ -47,7 +46,7 @@ async function withQueryLoading<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 // Query latar tanpa bar global sama sekali (dipakai untuk sinkronisasi cabang,
-// promo, dan detail per transaksi — semuanya berjalan di latar tanpa diminta).
+// dan detail per transaksi — semuanya berjalan di latar tanpa diminta).
 async function withSilentQuery<T>(fn: () => Promise<T>): Promise<T> {
   return fn();
 }
@@ -714,83 +713,6 @@ export const biayaService = {
       assertSupabase();
       const { error } = await supabase!
         .from('biaya')
-        .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-        .eq('id', id);
-      if (error) throw error;
-    });
-  },
-};
-
-// ============================================
-// PROMO
-// ============================================
-export const promoService = {
-  async getAll(): Promise<Promo[]> {
-    return withQueryLoading(async () => {
-      assertSupabase();
-      const { data, error } = await supabase!
-        .from('promo')
-        .select('*')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return data || [];
-    });
-  },
-
-  async getActive(date: string): Promise<Promo | null> {
-    return withSilentQuery(async () => {
-      assertSupabase();
-      const { data, error } = await supabase!
-        .from('promo')
-        .select('*')
-        .eq('aktif', true)
-        .lte('tanggal_mulai', date)
-        .gte('tanggal_selesai', date)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(1);
-      if (error) {
-        if (error.code === 'PGRST116') return null;
-        throw error;
-      }
-      return data?.[0] || null;
-    });
-  },
-
-  async create(promo: Omit<Promo, 'id'>): Promise<Promo> {
-    return withMutationLoading(async () => {
-      assertSupabase();
-      const now = new Date().toISOString();
-      const { data, error } = await supabase!
-        .from('promo')
-        .insert({ ...promo, created_at: now, updated_at: now, synced: true })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    });
-  },
-
-  async update(id: number, updates: Partial<Promo>): Promise<Promo> {
-    return withMutationLoading(async () => {
-      assertSupabase();
-      const { data, error } = await supabase!
-        .from('promo')
-        .update({ ...updates, updated_at: new Date().toISOString() })
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    });
-  },
-
-  async softDelete(id: number): Promise<void> {
-    return withMutationLoading(async () => {
-      assertSupabase();
-      const { error } = await supabase!
-        .from('promo')
         .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
         .eq('id', id);
       if (error) throw error;
